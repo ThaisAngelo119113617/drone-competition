@@ -1018,7 +1018,7 @@ PLANT_ALIGN_MIN_Z_M = 0.45        # m: closest ID13 range accepted by the initia
 PLANT_ALIGN_RETREAT_MARGIN = 0.02 # m: the 'align' stop only backs away while z < PLANT_ALIGN_MIN_Z_M + this
 PLANT_STOP_MIN_Z_M = 0.55  # V18: was 0.62 (z=0.60 at the ID11 stop in the 14:27 flight would have failed range_ok). V15: was 0.75; the ID11 stop (x=+0.95) is nominally 0.70 m from ID11, so z=0.70 must count as inside the band
 PLANT_STOP_WP_TOL_M = 0.12
-PLANT_RANGE_MAP_CONFLICT_M = 0.18  # legacy threshold (not a valid comparison of unlike distances)
+PLANT_RANGE_MAP_CONFLICT_M = 0.30  # legacy threshold (not a valid comparison of unlike distances)
 PLANT_GEOM_RANGE_RESIDUAL_M = 0.20  # provisional map-vs-camera horizontal range consistency threshold
 PLANT_GEOM_MIN_MARKER_RANGE_M = 0.62  # V15: was 0.80, which aborted at 13:24 with the ID9 pass at 0.77 m, and also aborts the 0.70 m ID11 stop. NOT a box-clearance guarantee
 PLANT_GEOM_MIN_RANGE_BY_ID = {11: 0.52}  # V18: ID11 stop is nominally 0.70 m and the camera showed 0.61-0.73 m; 0.62 aborted at 14:27 (predicted_nearest 0.62). Others keep 0.62.
@@ -3466,12 +3466,21 @@ class App:
                 myaw_ok = my18 is None or abs(my18) <= PLANT_MYAW_TOL18
                 geometry_ok = (pos_ok and yaw_ok and view_ok and fix_ok and
                                sig <= PLANT_STOP_MAX_SIGMA_M)
+                # if self._pl_hold_t is None:
+                #     if (tag not in ('align', 'lap', '18') and mid != 9 and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL
+                #             and math.hypot(X-x, Y-y) > PLANT_RANGE_MAP_CONFLICT_M):
+                #         return self._abort(
+                #             f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
+                #             f'EKF_waypoint_dist={math.hypot(X-x, Y-y):.2f}m')
                 if self._pl_hold_t is None:
-                    if (tag not in ('align', 'lap', '18') and mid != 9 and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL
-                            and math.hypot(X-x, Y-y) > PLANT_RANGE_MAP_CONFLICT_M):
-                        return self._abort(
-                            f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
-                            f'EKF_waypoint_dist={math.hypot(X-x, Y-y):.2f}m')
+                    mx, my = m_map[mid] if (m_map := plant_marker_map()) and mid in m_map else (None, None)
+                    if (tag not in ('align', 'lap', '18') and mid != 9 and mx is not None
+                            and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL):
+                        z_ekf = math.hypot(mx - x, my - y)            # distância ao marcador segundo o EKF
+                        if abs(z_ekf - z) > PLANT_RANGE_MAP_CONFLICT_M:   # com a constante em 0.30
+                            return self._abort(
+                                f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
+                                f'EKF_range_to_marker={z_ekf:.2f}m')
                     if tag not in ('align', 'lap', '18') and math.hypot(X-x, Y-y) > PLANT_STOP_WP_TOL_M:  # V30: lap = visual-only like align
                         # Recover waypoint using EKF; do not require geometry_ok to move.
                         # If marker is already closer than the stand-off lower bound,
