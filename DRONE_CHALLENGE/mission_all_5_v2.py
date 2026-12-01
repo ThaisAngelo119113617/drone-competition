@@ -1,3 +1,4 @@
+
 """MISSION ALL 4 (hoop T2.0 -> vertical slalom T2.1 -> weave -> plant lap -> ID18 -> land in front of ID19, in ONE flight). Built from t20 + t21 (see MERGE NOTES below).
 
 T1.9 CROSS - supervised hoop-center alignment for the Tello. Auto-align is lateral/vertical plus a small forward/back hold of the distance to the hoop (--hold-z, 0 = off; no yaw); F,Y runs one supervised forward move.
@@ -172,6 +173,10 @@ class Cfg:
         self.weave_hover_s = 0.3        # hover at the end of the vertical slalom before the weave starts
         self.marker_yaw = True           # ID18 stop checks the marker-plane yaw (<= PLANT_MYAW_TOL18) and ID19 / tour alignments correct it (--no-marker-yaw)
         self.id19_height = True          # P_SLIDE / P_ALIGN19: the height is driven by the ID19 image height, not by the ToF only (--no-id19-height)
+        self.id18_side_m = 0.10          # ID18 leg: after the first turn, sidestep this far RIGHT (away from the plant) before approaching; 0 = off (--id18-side-cm)
+        self.id18_fix = True
+        self.lost_recover = True         # --no-lost-recover turns off the marker-lost recovery (back off + height check) in the final legs
+        self.land_at = 19                # which marker to land in front of at the very end: 18, 19 or 23 (--land-at). 19 = old behaviour
         self.final_tour = True           # after aligning with ID19: ID23 (left) -> ID19 -> ID39 (up) -> ID19 -> land (--no-final-tour = land at ID19)
         self.plant_chain = True          # after the weave: plant lap -> ID18 -> ID19, land there (--no-plant = land at the plant as before)
         self.record = False             # --record: save the camera video (raw + annotated) next to the logs
@@ -917,6 +922,15 @@ PLANT_ID19_Y_TOL = 0.04
 PLANT_ID19_KY = 80.0            # rc per metre of marker height error
 PLANT_ID19_UD_Z = 1.3           # m: marker-based height only when ID19 is closer than this
 PLANT_ID19_TOF_MAX, PLANT_ID19_TOF_MIN = 150, 92   # cm: ToF limits of the ID19 height control
+PLANT_ID18_SIDE_MIN_Z = 1.6       # m: the ID18 sidestep only happens while ID18 is farther than this
+PLANT_ID18_SIDE_RC = 14           # rc lr (right) of the sidestep
+PLANT_ID18_SIDE_MAX_S = 2.5       # s: sidestep cap
+PLANT_ID18_SIDE_FADE = (1.2, 1.6) # m: the offset is kept above FADE[1] and fades to 0 at FADE[0] (tight alignment close to ID18)
+PLANT_REC_GRACE_S = 0.6         # lost-marker recovery: s of hover before backing off
+PLANT_REC_BACK_S = 3.0          # s of slow back-off (rc fb -10, ~0.3 m) while the marker is not seen
+PLANT_REC_TOTAL_S = 7.0         # s without the marker -> land
+PLANT_REC_FB = -10
+PLANT_REC_UD = 15
 PLANT_FINAL_LOST_S = 3.0        # s without the target marker during the alignment -> land
 PLANT_SLIDE19_RC = 14        # V35: lateral speed (left) after the ID18 stop
 PLANT_SLIDE19_X_TOL = 0.15   # m: ID19 counts as 'seen' when its camera x is within this
@@ -927,6 +941,10 @@ PLANT_ID19_MAX_RC = 12          # rc cap of the final alignment
 PLANT_ID19_STABLE = 10          # consecutive frames inside the tolerances before landing
 PLANT_ID19_MAX_S = 20.0         # s: land anyway after this long
 PLANT_ID19_LOST_S = 3.0         # s without ID19 -> land
+PLANT_ID18START = (-0.85, -0.85)  # --start-at id18: EKF pose = the LAST CORNER of the lap (C16_13), plant frame
+PLANT_ID18START_DEG = 45.0        # ... nose towards the plant centre (diagonal), like at the end of the lap. The ID18 leg is visual (EKF guards off)
+PLANT_LANDAT_DB = 0.02             # m: lateral dead band of the --land-at alignment (the Tello drifts left ~2 cm/s: with the 4 cm band the drone drifted out of tolerance when landing on the RIGHT, ID18)
+PLANT_LANDAT_DIR = {18: +1, 23: -1}   # --land-at: slide direction from ID19 (+1 = right, -1 = left, seen from the drone); ID18 is right of ID19, ID23 left
 PLANT_SLIDE19_MAX_S = 8.0    # s: slide time cap (~0.5 m), then land anyway
 PLANT_ID18_SEARCH_YAW = 12   # V34: rc yaw (right) while ID18 is not visible
 PLANT_ID18_CM = 110   # V32: ToF height after C16_13 (17:20 flight: ID18 sat 0.34 m above the camera, left the image at z~0.99 m)
@@ -2312,6 +2330,8 @@ class App:
         self._wv_ids, self._wv_map = set(PLANT_IDS), plant_marker_map()
         cx, cy = PLANT_C
         sx, sy, th0 = cx - PLANT_START_DIST, cy, 0.0
+        if getattr(cfg, 'start_id18', False):
+            sx, sy, th0 = cx + PLANT_ID18START[0], cy + PLANT_ID18START[1], math.radians(PLANT_ID18START_DEG)
         if chained:
             # handoff from the weave (it stops WV_PLANT_DIST in front of ID13): same pose in the plant frame (ID13 = (cx-PLANT_MK_OFF, cy), nose +X)
             wx, wy, wth = (float(v) for v in self._wv.mu)
@@ -2345,6 +2365,15 @@ class App:
         self._pl_track_log_t = 0.0
         self.ev(f'PLANT start{" (chained after the weave)" if chained else ""}: EKF at ({sx - cx:+.2f},{sy - cy:+.2f}) from the centre, nose +X; stop_R={PLANT_R:.2f}m corner_xy=±{PLANT_CORNER_D:.2f}m, hover {PLANT_HOVER_S:.1f} s, '
                 f'{len(self._pl_pts)} route points, stop after "{cfg.plant_stop_after}", flight limit {cfg.max_seconds:.0f} s')
+        if getattr(cfg, 'start_id18', False):
+            # skip the lap: go straight to the ID18 leg (visual servo, no EKF waypoint / EKF guards), exactly as after C16_13
+            self._pl_i = 11
+            self._pl_cur = self._pl_pts[11]
+            self._pl_hold_t, self._pl_stop_seen, self._pl_cap = None, False, 0
+            self._pl_align_warned, self._pl_vis18 = False, True
+            self._pl_18_stage, self._pl_18_off = 0, 0.0
+            self._wv_stable = 0
+            self.ev('PLANT start at the ID18 leg (no lap): visual servo on ID18')
         self._set_phase('P_STOP', now)
 
     def _pl_view_ok(self, o, mid=None, align=False):
@@ -2421,14 +2450,14 @@ class App:
         c = max(PLANT_MYAW_MIN_RC, min(PLANT_MYAW_MAX_RC, abs(PLANT_MYAW_K * my)))
         return int(-math.copysign(c, my))
 
-    def _pl_ud19(self, lvl, tof):
+    def _pl_ud19(self, lvl, tof, mid=19):
         """Height for P_SLIDE / P_ALIGN19. Flight 175524: ToF fell from 113 to 100 cm while sliding, rc ud 8 did not bring it back and ID19
         went out through the top of the image (marker 7 cm above the level axis) -> lost -> landed. Now: ID19 image height when it is close,
         else the ToF hold with a stronger minimum; hard ToF limits both ways."""
         u = self._pl_ud(lvl, tof)
         if not self.cfg.id19_height:
             return u
-        o = lvl.get(19)
+        o = lvl.get(mid)
         if o is not None and o[2] <= PLANT_ID19_UD_Z:
             ey = o[1] - PLANT_ID19_Y0                    # y DOWN: marker above the camera -> ey < 0 -> climb
             if abs(ey) <= PLANT_ID19_Y_TOL:
@@ -2519,6 +2548,7 @@ class App:
             if o is not None:
                 self._pl_f_seen_t = now
                 ex, ey, z = o
+                self._pl_last_obs = o
                 h = PLANT_FINAL_HYST if self._wv_stable > 0 else 1.0
                 x_ok = abs(ex) <= PLANT_FINAL_X_TOL * h
                 z_ok = abs(z - PLANT_ID19_DIST) <= PLANT_FINAL_Z_TOL * h
@@ -2542,16 +2572,55 @@ class App:
                     self.ev(f'PLANT FINAL {ph} ID{mid}: x={ex:+.3f} y={ey:+.3f} z={z:.2f} x_ok={x_ok} z_ok={z_ok} y_ok={y_ok} '
                             f'stable={self._wv_stable}/{PLANT_FINAL_STABLE} tof={tof} rc=({lr},{fb},{ud},0)')
                 if self._wv_stable >= PLANT_FINAL_STABLE:
+                    if nxt is None and self.cfg.land_at != 19:
+                        self.ev(f'PLANT FINAL {ph}: tour done, aligned with ID19 -> land at ID{self.cfg.land_at}')
+                        return self._pl_land_go(now)
                     if nxt is None:
                         return self._pl_finish(now, f'final tour done: aligned with ID{mid} (x={ex:+.3f} m, y={ey:+.3f} m, z={z:.2f} m)')
                     self.ev(f'PLANT FINAL {ph}: aligned with ID{mid} (x={ex:+.3f} y={ey:+.3f} z={z:.2f}) -> {nxt}')
                     self._pl_final_goto(nxt, now)
                     return ZERO
-            elif now - self._pl_f_seen_t > PLANT_FINAL_LOST_S:
-                return self._pl_finish(now, f'final tour: ID{mid} lost during {ph}')
+            else:
+                rec = self._pl_recover(now, self._pl_f_seen_t, tof, getattr(self, '_pl_last_obs', None), bottom=not vertical)
+                if rec is None:
+                    return self._pl_finish(now, f'final tour: ID{mid} lost during {ph}')
+                lr, fb, ud0 = rec
+                if not vertical or ud0:
+                    ud = ud0 if (not vertical) else ud
             if t > PLANT_FINAL_ALIGN_S + (PLANT_FINAL_VERT_S if vertical else PLANT_FINAL_SLIDE_S):
                 return self._pl_finish(now, f'final tour: {ph} timeout {t:.0f} s')
         return lr, fb, ud
+
+    def _pl_recover(self, now, lost_t, tof, last, bottom=True):
+        """Marker lost during a final alignment. Old behaviour: land after PLANT_FINAL_LOST_S. Now (cfg.lost_recover): hover PLANT_REC_GRACE_S,
+        check the ToF height (bottom row = PLANT_ID18_CM 110 cm) and creep sideways towards the side where the marker was last seen / back off
+        a little (the marker leaves the image when the drone is too close or too low), until PLANT_REC_TOTAL_S. Returns None (-> land) or (lr, fb, ud)."""
+        lost = now - lost_t
+        if not self.cfg.lost_recover:
+            return None if lost > PLANT_FINAL_LOST_S else (0, 0, 0)
+        if lost > PLANT_REC_TOTAL_S:
+            return None
+        self._wv_stable = 0
+        lr = fb = ud = 0
+        if bottom and tof is not None:
+            if tof < PLANT_ID18_CM - 4:
+                ud = PLANT_REC_UD
+            elif tof > PLANT_ID18_CM + 4:
+                ud = -PLANT_REC_UD
+        if lost > PLANT_REC_GRACE_S and lost < PLANT_REC_GRACE_S + PLANT_REC_BACK_S:
+            fb = PLANT_REC_FB
+            if last is not None and abs(last[0]) > 0.04:
+                lr = 8 if last[0] > 0 else -8
+        if now - getattr(self, '_pl_rec_log', 0.0) > 0.8:
+            self._pl_rec_log = now
+            self.ev(f'PLANT RECOVER: marker lost {lost:.1f} s, tof={tof} -> rc=({lr},{fb},{ud},0)')
+        return lr, fb, ud
+
+    def _pl_land_go(self, now):
+        """--land-at 18 / 23: from ID19 slide sideways (no yaw, no forward/back) until the chosen marker is in view, then the ID19 landing procedure."""
+        self._wv_stable = 0
+        self._wv_goto('P_SLIDEL', now)
+        return ZERO
 
     def _pl_stop_done(self, now, aligned):
         cfg = self.cfg
@@ -2741,6 +2810,7 @@ class App:
                     # V33: point 11 -> ID18 by camera only: turn to ID18, centre it, approach to PLANT_AUX_DIST
                     self._pl_cur, self._pl_hold_t, self._pl_stop_seen, self._pl_cap = self._pl_pts[self._pl_i], None, False, 0
                     self._pl_align_warned, self._pl_vis18 = False, True
+                    self._pl_18_stage, self._pl_18_off = 0, 0.0
                     self._wv_stable = 0
                     self.ev('PLANT ID18 leg: visual servo from point 11 (no EKF waypoint)')
                     self._wv_goto('P_STOP', now)
@@ -2758,6 +2828,22 @@ class App:
                     self._phase_t = now
                 self._pl_stop_seen = True
                 ex, ey, z = lvl[mid]
+                side_move = False
+                if tag == '18' and self._pl_vis18 and self.cfg.id18_side_m > 0:
+                    st = getattr(self, '_pl_18_stage', 0)
+                    if st == 0 and z > PLANT_ID18_SIDE_MIN_Z and abs(ex) <= max(PLANT_VISUAL_X_TOL, 0.07 * z):
+                        self._pl_18_ex0, self._pl_18_t0, self._pl_18_stage = ex, now, 1     # first (loose) alignment done -> sidestep right
+                        self.ev(f'PLANT ID18: first alignment (x={ex:+.3f} z={z:.2f}) -> sidestep {self.cfg.id18_side_m*100:.0f} cm right')
+                        st = 1
+                    if st == 1:
+                        if ex <= self._pl_18_ex0 - self.cfg.id18_side_m or now - self._pl_18_t0 > PLANT_ID18_SIDE_MAX_S or z <= PLANT_ID18_SIDE_MIN_Z:
+                            self._pl_18_off, self._pl_18_stage, st = ex, 2, 2
+                            self.ev(f'PLANT ID18: sidestep done (x={ex:+.3f} z={z:.2f}) -> approach with the offset, tighter close to ID18')
+                        else:
+                            side_move = True
+                    if st == 2:
+                        f = max(0.0, min(1.0, (z - PLANT_ID18_SIDE_FADE[0]) / (PLANT_ID18_SIDE_FADE[1] - PLANT_ID18_SIDE_FADE[0])))
+                        ex = ex - self._pl_18_off * f      # the yaw loop keeps the marker at the offset, then pulls it back to the centre
                 target_z = PLANT_VISUAL_STOP_M if tag != 'align' else max(stand, PLANT_VISUAL_STOP_M)
                 if tag == '18':
                     target_z = PLANT_AUX_DIST   # V31: 0.65 m from ID18
@@ -2802,6 +2888,8 @@ class App:
                         yaw_rc = 0 if x_ok else _wv_clamp(_wv_pcmd(ex), 14 if tag == '18' else PLANT_VISUAL_MAX_YAW)
                         fb = (min(15 if tag == '18' else PLANT_VISUAL_MAX_FB, max(0, _wv_pcmd(z - target_z)))
                               if x_ok and z > target_z + PLANT_VISUAL_DIST_TOL else 0)
+                        if tag == '18' and self.cfg.id18_fix and not x_ok and abs(ex) <= 2.0 * max(PLANT_VISUAL_X_TOL, 0.07 * z) and z > target_z + PLANT_VISUAL_DIST_TOL:
+                            fb = min(15, max(0, _wv_pcmd(z - target_z)))
                         lr = 0
                         if my18 is not None:
                             # close to ID18: turn to the marker plane (rc yaw from its yaw) and centre by STRAFING (not by yaw)
@@ -2810,6 +2898,14 @@ class App:
                         if tag == 'align' and z < PLANT_ALIGN_MIN_Z_M + PLANT_ALIGN_RETREAT_MARGIN:
                             # chained after the weave (it stops ~0.50-0.55 m from ID13): back away to the stand-off band, otherwise range_ok never holds (18:30 flight: 35 s stuck, z=0.50)
                             fb = -int(max(8, min(12, abs(_wv_pcmd(z - target_z)))))
+                    if tag == '18' and self._pl_vis18 and self.cfg.id18_side_m > 0 and getattr(self, '_pl_18_stage', 0) == 2 and my18 is None:
+                        # after the sidestep and while ID18 is farther than ~1.2 m: NO yaw, the marker is centred by strafing only
+                        yaw_rc = 0
+                        lr = 0 if x_ok else int(max(-12, min(12, _wv_pcmd(ex))))
+                    if side_move:
+                        lr, fb, yaw_rc = PLANT_ID18_SIDE_RC, 0, 0
+                    if tag == '18' and self.cfg.id18_fix and not side_move and z < PLANT_STOP_MIN_Z_M + 0.03:
+                        fb = -8
                     # EKF geometry gates SUCCESS, not the correction commands.
                     stable = x_ok and range_ok and myaw_ok and (tag in ('align', 'lap', '18') or geometry_ok)
                     self._wv_stable = self._wv_stable + 1 if stable else 0
@@ -2882,6 +2978,7 @@ class App:
             if 19 in lvl:
                 self._pl_19_lost = now
                 ex, ey, z = lvl[19]
+                self._pl_last_obs = lvl[19]
                 x_ok = abs(ex) <= PLANT_ID19_X_TOL
                 z_ok = abs(z - PLANT_ID19_DIST) <= PLANT_ID19_Z_TOL
                 lr = 0 if x_ok else int(max(-PLANT_ID19_MAX_RC, min(PLANT_ID19_MAX_RC, _wv_pcmd(ex))))
@@ -2897,11 +2994,59 @@ class App:
                         self.ev(f'PLANT aligned with ID19 (x={ex:+.3f} m, z={z:.2f} m) -> final tour: ID23, ID19, ID39, ID19, land')
                         self._pl_final_goto('P_F23', now)
                         return ZERO
+                    if self.cfg.land_at != 19:
+                        self.ev(f'PLANT aligned with ID19 (x={ex:+.3f} m, z={z:.2f} m) -> land at ID{self.cfg.land_at}')
+                        return self._pl_land_go(now)
                     return self._pl_finish(now, f'aligned with ID19 (x={ex:+.3f} m, z={z:.2f} m)')
-            elif now - self._pl_19_lost > PLANT_ID19_LOST_S:
-                return self._pl_finish(now, 'ID19 lost during the final alignment')
+            else:
+                rec = self._pl_recover(now, self._pl_19_lost, tof, getattr(self, '_pl_last_obs', None))
+                if rec is None:
+                    return self._pl_finish(now, 'ID19 lost during the final alignment')
+                lr, fb, ud = rec
             if t_a > PLANT_ID19_MAX_S:
                 return self._pl_finish(now, f'ID19 final alignment timeout {t_a:.0f} s')
+        elif ph == 'P_SLIDEL':
+            # --land-at: lateral slide only (rc lr), yaw 0, no forward/back; the camera decides when to stop
+            mid = self.cfg.land_at
+            ud = self._pl_ud19(lvl, tof, mid)
+            t_s = now - self._phase_t
+            if mid in lvl and abs(lvl[mid][0]) <= PLANT_SLIDE19_X_TOL:
+                self.ev(f'PLANT land-at ID{mid} in view (x={lvl[mid][0]:+.2f}m z={lvl[mid][2]:.2f}m) after {t_s:.1f} s slide -> fine alignment')
+                self._wv_stable, self._pl_19_lost = 0, now
+                self._wv_goto('P_ALIGNL', now)
+                return ZERO
+            if t_s > PLANT_SLIDE19_MAX_S:
+                return self._pl_finish(now, f'land-at ID{mid}: not found after the slide ({t_s:.1f} s)')
+            lr = PLANT_LANDAT_DIR[mid] * PLANT_SLIDE19_RC
+        elif ph == 'P_ALIGNL':
+            # --land-at: same procedure as the ID19 landing (P_ALIGN19) on the chosen marker
+            mid = self.cfg.land_at
+            ud = self._pl_ud19(lvl, tof, mid)
+            t_a = now - self._phase_t
+            if mid in lvl:
+                self._pl_19_lost = now
+                ex, ey, z = lvl[mid]
+                self._pl_last_obs = lvl[mid]
+                x_ok = abs(ex) <= PLANT_ID19_X_TOL
+                z_ok = abs(z - PLANT_ID19_DIST) <= PLANT_ID19_Z_TOL
+                lr = 0 if abs(ex) <= PLANT_LANDAT_DB else int(max(-PLANT_ID19_MAX_RC, min(PLANT_ID19_MAX_RC, _wv_pcmd(ex, deadband_m=PLANT_LANDAT_DB))))
+                fb = 0 if z_ok else int(max(-PLANT_ID19_MAX_RC, min(PLANT_ID19_MAX_RC, _wv_pcmd(z - PLANT_ID19_DIST))))
+                myl = self._pl_myaw(mid) if self.cfg.marker_yaw else None
+                yaw_rc = self._pl_myaw_cmd(myl)
+                yaw_okl = myl is None or abs(myl) <= PLANT_MYAW_TOL19
+                self._wv_stable = self._wv_stable + 1 if (x_ok and z_ok and yaw_okl) else 0
+                if now - self._pl_log_t > 0.6:
+                    self._pl_log_t = now
+                    self.ev(f'PLANT ALIGN land-at ID{mid}: x={ex:+.3f}m z={z:.2f}m target={PLANT_ID19_DIST:.2f}m x_ok={x_ok} z_ok={z_ok} stable={self._wv_stable}/{PLANT_ID19_STABLE} myaw={myl} rc=({lr},{fb},{ud},{yaw_rc})')
+                if self._wv_stable >= PLANT_ID19_STABLE:
+                    return self._pl_finish(now, f'aligned with ID{mid} (x={ex:+.3f} m, z={z:.2f} m)')
+            else:
+                rec = self._pl_recover(now, self._pl_19_lost, tof, getattr(self, '_pl_last_obs', None))
+                if rec is None:
+                    return self._pl_finish(now, f'ID{mid} lost during the final alignment')
+                lr, fb, ud = rec
+            if t_a > PLANT_ID19_MAX_S:
+                return self._pl_finish(now, f'ID{mid} final alignment timeout {t_a:.0f} s')
         elif ph in PLANT_FINAL:
             res = self._pl_final_phase(now, lvl, tof, ph)
             if len(res) != 3:
@@ -3577,6 +3722,257 @@ def run_live(args, cfg, K, dist, size, stamp):
         LOG.info(f'Final commander state: {final}. Logs in {args.log_dir}')
 
 
+# ===== SLALOM VERTICAL v8 (slalom_v8.py of the team, moved into this file; functions/constants unchanged) =====
+# Replaces SEEK3 / DESCEND / BACK (+ the FIND3 back-off and the EKF start/agreement checks) of the vertical slalom. The EKF hooks only act
+# when cfg.slalom is True (slalom-only start, or after the HANDOFF), so the hoop keeps the original EKF behaviour.
+NEEDED_APP = ['_ek_step', '_mission', '_set_phase', '_tof_cm', '_h_ok', '_ref', '_ek_state', '_ek_yaw_cmd', '_slew', '_lctl',
+              '_abort', '_lost', '_frame_xf']
+# ---- ajustes
+SEEK_UD, SEEK_MAX_TOF, SEEK_FRAMES = 22, 175, 5
+D_WAIT = 0.3          # s parado no inicio do DESCEND (antes: 1,5 s, e o drone subia nesse tempo)
+D_FLOOR_TOF = 100     # cm: tof abaixo disto = barra embaixo -> nao mexe na altura
+D_TOL = 6             # cm
+D_SETTLE = 0.8        # s
+B_FB = 10             # rc para tras
+B_NEAR = 0.45         # m do plano do quadro: ali nao sobe (salvo se z < B_LOW)
+B_LOW = 1.40          # m
+B_STOP = 0.65         # m: distancia (pelos MARCADORES) em que o drone deve ficar do quadro
+B_COAST_S = 1.2       # s: quanto ele ainda escorrega (velocidade x isto)
+B_EKF_BIAS = 0.15     # m: sem marcador, descontar isto do EKF (ele marcou 0.45 com o drone a ~0.30)
+B_CLEAR = 0.30        # m: depois disto a barra ficou para tras e o tof pode mandar descer
+B_BRAKE_S, B_BRAKE_FB = 0.5, 10
+B_BRAKE_MIN_V = 0.08  # m/s: so freia se estiver rapido
+Z_ZONE = 0.45         # m: |distancia ao plano do quadro| -> zona da barra
+Z_UP_BELOW = 1.43     # m: na zona so sobe se estiver abaixo disto (barra do meio 1.30)
+Z_DOWN_ABOVE = 1.68   # m: na zona so desce se estiver acima disto (barra de cima 1.85)
+Z_FB = 13             # rc para tras na zona (com 10 ficou ~6 s parado em cima da barra no voo 192002)
+EK_MIN_MARKERS = 2    # o EKF so inicia em voo e vendo pelo menos isto
+EK_PSI_TOL = 8.0      # graus: EKF e marcadores discordando mais que isto -> ignorar o EKF
+OFF5 = 0.02           # m: x do ID5 menos x do ID17 (reaprendido em voo quando os dois aparecem)
+F3_MIN, F3_MAX_S = 0.80, 8.0   # FIND3 sem ID3: continua de re ate esta distancia, no maximo este tempo
+
+
+def _alt_ud(err_cm):
+    """err = alvo - tof (cm). Negativo = esta alto."""
+    if abs(err_cm) <= D_TOL:
+        return 0
+    if err_cm < 0:
+        return -20 if err_cm < -40 else (-15 if err_cm < -12 else -11)
+    return 14
+
+
+def _seek3(self, now):
+    if 3 in self._lv:
+        self._seek_n += 1
+        if self._seek_n >= SEEK_FRAMES:
+            self.ev(f'SEEK3: ID3 found {self._lv[3][2]:.2f} m ahead -> ALIGN3')
+            self._set_phase('ALIGN3', now)
+        return ZERO
+    self._seek_n = 0
+    tof = self._tof_cm()
+    if tof is None or tof >= SEEK_MAX_TOF:
+        return ZERO
+    return self._slew((0, 0, SEEK_UD, 0))
+
+
+def _side(self):
+    """Quanto falta ir para o lado (m, + = direita) pela imagem do ID17, ou do ID5. None = nenhum visivel."""
+    ref = self._x17_ref
+    if 17 in self._lv:
+        return self._lv[17][0] - ref
+    if 5 in self._lv:
+        return self._lv[5][0] - (ref + getattr(self, '_off5', OFF5))
+    return None
+
+
+def _descend(self, now):
+    """Estilo CROSS2: corrige o tempo todo. Altura pelo TOF (funciona sem nenhum marcador; o EKF congela sem visao)."""
+    cfg = self.cfg
+    r = self._ref((5, 17))
+    if r is not None and r[3] < cfg.pole_min:
+        return self._abort(f'too close to the poles ({r[3]:.2f} m)')
+    if r is None:
+        self._lost_t = self._lost_t or now
+        if now - self._lost_t > cfg.lost_land:
+            return self._abort(f'ID5/ID17 lost for {cfg.lost_land:.0f} s')
+    else:
+        self._lost_t = None
+    if now - self._phase_t < D_WAIT:
+        return ZERO
+    ey = _side(self)                                               # so marcadores: o EKF puxou 30 cm para a esquerda
+    lr = self._lctl(ey, db=0.05) if ey is not None else 0
+    fb, recoiled = 0, False
+    if r is not None:
+        if r[3] > self._tgt + 0.15:
+            fb, recoiled = 8, True                                 # voltou para tras: a barra de cima pode estar embaixo
+        elif r[3] < self._tgt - 0.08:
+            fb = -8
+    tof = self._tof_cm()
+    target = 100 * (cfg.gap_height + cfg.tof_z_offset)
+    ud = 0
+    if tof is not None and tof >= D_FLOOR_TOF and not recoiled:
+        ud = _alt_ud(target - tof)
+    done = (tof is not None and abs(target - tof) <= D_TOL and ey is not None and abs(ey) <= 0.08 and not recoiled)
+    self._ok_t = (self._ok_t or now) if done else None
+    if self._ok_t is not None and now - self._ok_t >= D_SETTLE:
+        self.ev(f'MISSION: gap height reached (tof {tof:.0f} cm, ey={ey:+.2f} m)')
+        self._set_phase('BACK', now)
+        return ZERO
+    return self._slew((lr, fb, ud, 0))                             # nunca gira
+
+
+def _tof_high(self):
+    """True se o tof diz que esta alto. Uma barra embaixo so DIMINUI a leitura, entao leitura alta e confiavel."""
+    tof = self._tof_cm()
+    return tof is not None and tof > 100 * (self.cfg.gap_height + self.cfg.tof_z_offset) + 8
+
+
+def _speed(self, now, f):
+    """Velocidade de afastamento do quadro (m/s), numa janela de ~1 s."""
+    h = self._f_hist
+    h.append((now, f))
+    while now - h[0][0] > 1.0:
+        h.pop(0)
+    dt = now - h[0][0]
+    return min(0.3, max(0.0, (f - h[0][1]) / dt)) if dt > 0.4 else 0.0
+
+
+def _back(self, now):
+    cfg = self.cfg
+    if self._brake_t is not None:
+        if now - self._brake_t < B_BRAKE_S:
+            return (0, B_BRAKE_FB, -15 if _tof_high(self) else 0, 0)
+        self._set_phase('FIND3', now)
+        return ZERO
+    ek = self._ek_state(now) if (cfg.ekf_control and self._ek_geo is not None and self._ek_fy is not None) else None
+    fx = self._frame_xf()
+    if ek is not None:
+        x, y, z, psi = ek
+        ey, fr = y - self._ek_fy, self._ek_geo[0] - x
+    elif fx is not None and self._h_ok(now):
+        ey, fr, z = fx[0], fx[1], self._h_est
+    else:
+        return self._lost(now, 'ID5/ID17 (back pass)')
+    dist = fx[1] if fx is not None else fr - B_EKF_BIAS           # os marcadores mandam; o EKF e so reserva
+    v = _speed(self, now, dist)
+    if dist > 0.15 and dist + v * B_COAST_S >= B_STOP:
+        self.ev(f'MISSION: back pass done, frame {dist:.2f} m ahead ({"markers" if fx is not None else "EKF"}), '
+                f'speed {v:.2f} m/s, z={z:.2f}, tof {self._tof_cm()}')
+        if v >= B_BRAKE_MIN_V:
+            self._brake_t = now
+            return (0, B_BRAKE_FB, 0, 0)
+        self._set_phase('FIND3', now)
+        return ZERO
+    self._lost_t = None
+    side = _side(self)                                            # lado: so marcadores (EKF fica para z e distancia)
+    ey = 0.0 if side is None else side
+    zerr = cfg.gap_height - z
+    if abs(ey) > 0.35 or abs(zerr) > 0.40:
+        return self._abort(f'back pass off course (ey={ey:+.2f} m, dz={zerr:+.2f} m)')
+    ud = 0 if abs(zerr) < 0.06 else (-15 if zerr < 0 else 14)
+    zone = abs(fr) < Z_ZONE
+    if zone:
+        # nada de correcao fina em cima da barra: ud -15 aqui afundou o drone de 1.55 para 1.29 m (voo 192002)
+        zlo = min(z, self._h_est) if self._h_ok(now) else z       # o EKF atrasa: vale a menor
+        ud = 14 if zlo < Z_UP_BELOW else (-11 if zlo > Z_DOWN_ABOVE else 0)
+    if not zone and fr > B_CLEAR and _tof_high(self):
+        ud = -18
+    lr = self._lctl(ey, db=0.05)
+    fb = -Z_FB if zone else (-6 if abs(ey) > 0.15 else -B_FB)
+    return self._slew((lr, fb, ud, 0))                             # nunca gira
+
+
+def _find3_backoff(self, now):
+    """FIND3 sem ID2/3/4: se os marcadores dizem que esta perto demais, recua devagar. None = usar o codigo original."""
+    fx = self._frame_xf()
+    if self._ref((3, 2, 4)) is not None or fx is None or fx[1] >= F3_MIN or now - self._phase_t > F3_MAX_S:
+        return None
+    ud = -15 if _tof_high(self) else 0
+    return self._slew((self._lctl(fx[0], db=0.06), -B_FB, ud, 0))
+
+
+def ek_may_step(app, obs, cstate):
+    """Nada de EKF no chao/decolagem; para iniciar precisa de 2 marcadores (iniciou errado em 20 graus no voo 191044)."""
+    if cstate not in ('FLYING', 'CROSSING', 'LANDING'):
+        return False
+    return bool(app._ek_init_said) or len([i for i in obs if i not in (6, 7, 13)]) >= EK_MIN_MARKERS
+
+
+def ek_agrees(app, psi):
+    """Compara so o tamanho do angulo (nao depende da convencao de sinal)."""
+    ye = app._ye
+    return ye is None or abs(abs(psi) - abs(ye)) <= EK_PSI_TOL
+
+
+
+def _apply_slalom_v8():
+    missing = ['App.' + n for n in NEEDED_APP if not hasattr(App, n)]
+    if missing:
+        raise RuntimeError('slalom v8 needs: ' + ', '.join(missing))
+    cfg_init, mission, set_phase = Cfg.__init__, App._mission, App._set_phase
+
+    def new_cfg(self, **kw):
+        cfg_init(self, **kw)
+        self.phase_timeout = dict(self.phase_timeout, SEEK3=15.0)
+
+    def new_set_phase(self, phase, now):
+        set_phase(self, phase, now)
+        self._seek_n, self._brake_t, self._f_hist = 0, None, []
+
+    def new_mission(self, now, flying, cstate, obs, fresh, rc, tage):
+        cfg, ph = self.cfg, self.phase
+        if 5 in self._lv and 17 in self._lv:
+            self._off5 = self._lv[5][0] - self._lv[17][0]
+        if ph == 'CLIMB' and flying and not (cfg.circle or cfg.start_plant or cfg.start_weave):
+            self._mt = now
+            self.height_done = True
+            self._set_phase('SEEK3', now)
+            return ZERO
+        mine = {'SEEK3': _seek3, 'DESCEND': _descend, 'BACK': _back}
+        if ph == 'FIND3' and flying and fresh and not self.paused:
+            out = _find3_backoff(self, now)
+            if out is not None:
+                self._mt = now
+                return out
+        if ph not in mine:
+            return mission(self, now, flying, cstate, obs, fresh, rc, tage)
+        dt = (now - self._mt) if self._mt else 0.0
+        self._mt = now
+        if self.paused:
+            self._phase_t += dt
+            self._ok_t, self._lost_t, self._seek_n = None, None, 0
+            return ZERO
+        if not flying or not fresh:
+            return ZERO
+        if now - self._phase_t > cfg.phase_timeout[ph]:
+            return self._abort(f'phase {ph} timeout')
+        return mine[ph](self, now)
+
+    ek_step, ek_state = App._ek_step, App._ek_state
+
+    def new_ek_step(self, now, obs, st, tage, cstate, frame):
+        if (not self.cfg.slalom) or ek_may_step(self, obs, cstate):
+            return ek_step(self, now, obs, st, tage, cstate, frame)
+
+    def new_ek_state(self, now):
+        out = ek_state(self, now)
+        if out is None or (not self.cfg.slalom) or ek_agrees(self, out[3]):
+            return out
+        if now - getattr(self, '_ek_bad_t', -9.0) > 3.0:
+            self._ek_bad_t = now
+            self.ev(f'EKF ignorado: heading {out[3]:+.1f} deg, marcadores {self._ye:+.1f} deg -> usando so marcadores')
+        return None
+
+    App._ek_step = new_ek_step
+    App._ek_state = new_ek_state
+    Cfg.__init__ = new_cfg
+    App._set_phase = new_set_phase
+    App._mission = new_mission
+
+
+_apply_slalom_v8()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--calibration', default='tello_calibration.npz')
@@ -3626,13 +4022,19 @@ def main():
     ap.add_argument('--ekf-control', action='store_true', help='EKF holds x/y/z in DESCEND and keeps going if ID5/ID17 drop out')
     ap.add_argument('--no-ekf-shadow', action='store_true', help='disable the EKF shadow mode (it only logs anyway)')
     ap.add_argument('--ekf-map', default='aruco_map_circulo_calibrado.yaml', help='ONE map for hoop + slalom (same world frame)')
-    ap.add_argument('--start-at', choices=('hoop', 'slalom', 'weave', 'plant'), default='hoop',
+    ap.add_argument('--start-at', choices=('hoop', 'slalom', 'weave', 'plant', 'id18'), default='hoop',
                     help='hoop = whole mission (hoop, slalom, weave+plant); slalom = start at ALIGN3 in front of the frame (old t21); '
                          'weave = only the weave between the poles + plant (part_2), start 0.75 m in front of the purple pole; '
-                         'plant = only the plant lap (take off PLANT_START_DIST from the plant centre, nose to ID13; all tunables are the PLANT_* constants)')
+                         'plant = only the plant lap (take off PLANT_START_DIST from the plant centre, nose to ID13; all tunables are the PLANT_* constants); '
+                         'id18 = skip the plant lap: take off at the LAST CORNER of the plant (front-right, between ID13 and ID16), nose to the plant centre, and fly ID18 -> ID19 -> tour -> --land-at')
     ap.add_argument('--record', action='store_true', help='save the camera video (<log>_cam.mp4 raw, <log>_overlay.mp4 with the drawings) next to the logs')
     ap.add_argument('--no-marker-yaw', action='store_true', help='do not use the marker-plane yaw at ID18 / ID19 / final tour (old behaviour)')
     ap.add_argument('--no-id19-height', action='store_true', help='P_SLIDE / P_ALIGN19: ToF-only height hold (old behaviour)')
+    ap.add_argument('--land-at', type=int, choices=(18, 19, 23), default=19,
+                    help='marker to land in front of at the end of the plant leg / tour (decided on the day). 19 = as before; 18 / 23 = slide sideways (no yaw) from ID19 and land with the ID19 procedure')
+    ap.add_argument('--no-lost-recover', action='store_true', help='final legs: land after 3 s without the target marker (old behaviour) instead of hover / ToF height check / back off up to 7 s')
+    ap.add_argument('--no-id18-fix', action='store_true')
+    ap.add_argument('--id18-side-cm', type=float, default=10.0, help='ID18 leg: after the first turn, sidestep this many cm to the RIGHT (away from the plant) before approaching; 0 = off')
     ap.add_argument('--no-final-tour', action='store_true', help='after ID19 land there (skip the 23 / 19 / 39 / 19 tour)')
     ap.add_argument('--no-plant', action='store_true', help='whole mission: land at the plant after the weave (old behaviour) instead of flying the plant lap + ID18 + ID19')
     ap.add_argument('--plant-stop-after', choices=('align', '09', '11', '16', 'lap', '18'), default='18',
@@ -3674,9 +4076,18 @@ def main():
     cfg.stop_after = args.stop_after
     cfg.start_weave = args.start_at == 'weave'
     cfg.weave = args.stop_after is None
-    cfg.start_plant = args.start_at == 'plant'
+    cfg.start_plant = args.start_at in ('plant', 'id18')
+    cfg.start_id18 = args.start_at == 'id18'
+    if cfg.start_id18 and args.plant_stop_after != '18':
+        ap.error('--start-at id18 needs --plant-stop-after 18 (the default)')
     cfg.plant_chain = (not args.no_plant) and args.stop_after is None and not cfg.start_plant
     cfg.final_tour = not args.no_final_tour
+    cfg.land_at = args.land_at
+    cfg.lost_recover = not args.no_lost_recover
+    cfg.id18_fix = not args.no_id18_fix
+    cfg.id18_side_m = max(0.0, args.id18_side_cm) / 100.0
+    if args.land_at != 19 and args.plant_stop_after != '18':
+        ap.error('--land-at 18/23 needs --plant-stop-after 18 (the ID18 -> ID19 leg)')
     cfg.marker_yaw = not args.no_marker_yaw
     cfg.id19_height = not args.no_id19_height
     cfg.plant_stop_after = args.plant_stop_after
@@ -3689,6 +4100,9 @@ def main():
         LOG.info(f'PLANT TEST: place the drone {PLANT_START_DIST:.2f} m from the plant centre, nose towards ID13. stop_R={PLANT_R:.2f}m corner_xy=±{PLANT_CORNER_D:.2f}m, hover {PLANT_HOVER_S:.1f} s, '
                  f'climb to tof {PLANT_TAKEOFF_CM} cm, stop after "{cfg.plant_stop_after}", limit {cfg.max_seconds:.0f} s. '
                  f'SPACE = pause | P/L = land | E/K = EMERGENCY motor cut | Q = land and quit')
+    if cfg.start_id18:
+        LOG.info('ID18 TEST: place the drone at the LAST CORNER of the plant (front-right, 0.85 m from the centre line on each side, between ID13 and ID16), nose towards the plant centre; it climbs to the ID18 height, turns right until it sees ID18, centres on it (visual), '
+                 f'then ID19 -> tour -> lands at ID{args.land_at}. SPACE = pause | P/L = land | E/K = EMERGENCY motor cut')
     if cfg.start_weave:
         cfg.slalom_ids = tuple(sorted(set(cfg.slalom_ids) | {6, 7, 13}))
     cfg.ekf_x_stop = args.ekf_x_stop
