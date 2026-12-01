@@ -1,0 +1,111 @@
+00:03:45.812 PLANT TEST: place the drone 1.10 m from the plant centre, nose towards ID13. stop_R=1.10m corner_xy=±0.85m, hover 1.0 s, climb to tof 97 cm, stop after "lap", limit 180 s. SPACE = pause | P/L = land | E/K = EMERGENCY motor cut | Q = land and quit
+00:03:46.058 Battery: 75%
+00:03:47.954 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+00:03:48.739 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+00:03:49.552 takeoff confirmed
+00:03:49.566 TAKEOFF sent (single attempt, never retried)
+00:03:52.914 takeoff VERIFIED by telemetry: settled at alt=114cm (ack=None)
+00:03:52.949 FLYING: starting supervised height acquisition
+00:03:54.280 HEIGHT REACHED (tof=99cm). Press G to align.
+00:03:54.280 WALL TEST: looking for ID19 (hold ToF 116 cm, max 8 s)
+00:03:54.281 MISSION: -> P_TFIND
+00:03:55.445 WALL-EKF start (standalone), NO map: frame = drone pose now; ID19 added at (+0.58,-0.08,1.00); tour [19, 23, 19, 39, 19]
+00:03:55.445 MISSION: -> P_FEKF
+00:03:55.488 WALL-EKF fly -> ID19 pose=(+0.00,+0.00,0.95,+0deg) target=(-0.02,-0.08,1.00) sig=0.03 relsig_ID19=0.04 seen=[19] tof=101.0 rc=(9,-2,15,0)
+00:03:55.580 PLANT marker yaw ID19: +2.3 deg (n=3) bad=False
+00:03:56.319 WALL-EKF fly -> ID19 pose=(-0.03,-0.02,0.98,+0deg) target=(-0.02,-0.10,1.00) sig=0.05 relsig_ID19=0.04 seen=[19] tof=104.0 rc=(9,1,2,-1)
+00:03:56.408 PLANT marker yaw ID19: +2.3 deg (n=5) bad=False
+00:03:57.144 WALL-EKF fly -> ID19 pose=(-0.06,-0.04,1.01,-0deg) target=(-0.02,-0.10,1.00) sig=0.05 relsig_ID19=0.04 seen=[19] tof=107.0 rc=(8,8,0,-1)
+00:03:57.234 PLANT marker yaw ID19: +3.8 deg (n=5) bad=False
+00:03:57.965 WALL-EKF fly -> ID19 pose=(-0.10,-0.08,1.00,-1deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=107.0 rc=(2,9,0,-2)
+00:03:58.057 PLANT marker yaw ID19: +1.6 deg (n=5) bad=False
+00:03:58.733 WALL-EKF leg 1/5 ID19 done: pose=(-0.07,-0.12,0.99) th=+1.2 alpha=+1.9 sigma=0.05 | ID19=(+0.58,-0.08,1.01)
+00:03:58.783 WALL-EKF searching ID23 (not in the EKF yet)
+00:03:58.785 WALL-EKF search-sweep -> ID23 pose=(-0.07,-0.12,0.99,+1deg) target=unknown (searching) sig=0.05 relsig_ID23=inf seen=[19] tof=106.0 rc=(0,0,0,0)
+00:03:58.874 PLANT marker yaw ID19: -0.3 deg (n=5) bad=False
+00:03:59.621 WALL-EKF search-sweep -> ID23 pose=(-0.05,-0.12,1.01,+3deg) target=unknown (searching) sig=0.08 relsig_ID23=inf seen=[] tof=108.0 rc=(0,-1,0,-15)
+00:04:00.192 PLANT marker yaw ID19: +0.4 deg (n=3) bad=False
+00:04:00.427 WALL-EKF search-sweep -> ID23 pose=(-0.06,-0.11,1.02,+6deg) target=unknown (searching) sig=0.05 relsig_ID23=inf seen=[19] tof=109.0 rc=(0,0,0,-15)
+00:04:01.030 PLANT marker yaw ID19: -6.9 deg (n=5) bad=False
+00:04:01.262 WALL-EKF search-sweep -> ID23 pose=(-0.09,-0.09,1.00,+10deg) target=unknown (searching) sig=0.05 relsig_ID23=inf seen=[19] tof=106.0 rc=(9,3,0,-15)
+00:04:01.634 WALL-EKF new marker ID23 at (+0.59,+0.38,1.03) sigma=0.08
+00:04:01.865 PLANT marker yaw ID19: -14.2 deg (n=5) bad=False
+00:04:02.098 WALL-EKF fly -> ID23 pose=(-0.11,-0.11,0.98,+12deg) target=(-0.02,+0.36,1.03) sig=0.05 relsig_ID23=0.05 seen=[19] tof=105.0 rc=(-15,9,15,9)
+00:04:02.672 PLANT marker yaw ID19: -14.8 deg (n=5) bad=False
+00:04:02.901 WALL-EKF fly -> ID23 pose=(-0.09,-0.10,1.03,+13deg) target=(-0.04,+0.36,1.03) sig=0.05 relsig_ID23=0.04 seen=[19, 23] tof=109.0 rc=(-15,8,0,11)
+00:04:03.500 PLANT marker yaw ID19: -9.6 deg (n=5) bad=False
+00:04:03.747 WALL-EKF fly -> ID23 pose=(-0.09,+0.01,1.02,+11deg) target=(-0.04,+0.36,1.03) sig=0.05 relsig_ID23=0.04 seen=[19, 23] tof=108.0 rc=(-15,8,0,8)
+00:04:04.302 PLANT marker yaw ID23: -3.5 deg (n=5) bad=False
+00:04:04.580 WALL-EKF fly -> ID23 pose=(-0.08,+0.18,1.00,+6deg) target=(-0.04,+0.36,1.03) sig=0.05 relsig_ID23=0.04 seen=[23] tof=107.0 rc=(-9,8,2,4)
+00:04:05.127 PLANT marker yaw ID23: -3.3 deg (n=5) bad=False
+00:04:05.404 WALL-EKF fly -> ID23 pose=(-0.08,+0.27,1.03,+6deg) target=(-0.04,+0.36,1.03) sig=0.05 relsig_ID23=0.04 seen=[23] tof=110.0 rc=(-8,8,0,4)
+00:04:05.959 PLANT marker yaw ID23: -4.1 deg (n=5) bad=False
+00:04:06.241 WALL-EKF fly -> ID23 pose=(-0.09,+0.32,1.04,+5deg) target=(-0.04,+0.36,1.03) sig=0.05 relsig_ID23=0.04 seen=[23] tof=111.0 rc=(-8,8,-1,3)
+00:04:06.380 WALL-EKF leg 2/5 ID23 done: pose=(-0.08,+0.33,1.04) th=+4.9 alpha=+1.9 sigma=0.05 | ID19=(+0.58,-0.08,1.01) ID23=(+0.56,+0.38,1.03)
+00:04:06.797 PLANT marker yaw ID23: -0.6 deg (n=5) bad=False
+00:04:07.075 WALL-EKF fly -> ID19 pose=(-0.07,+0.38,1.03,+4deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[23] tof=110.0 rc=(15,0,-2,1)
+00:04:07.604 PLANT marker yaw ID23: +2.9 deg (n=5) bad=False
+00:04:07.901 WALL-EKF fly -> ID19 pose=(-0.06,+0.36,1.03,+0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[23] tof=109.0 rc=(15,8,-1,-1)
+00:04:08.414 PLANT marker yaw ID23: -1.7 deg (n=5) bad=False
+00:04:08.735 WALL-EKF fly -> ID19 pose=(-0.05,+0.17,1.02,+4deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[23] tof=109.0 rc=(15,0,-1,1)
+00:04:09.242 PLANT marker yaw ID19: -3.7 deg (n=3) bad=False
+00:04:09.581 WALL-EKF fly -> ID19 pose=(-0.02,+0.01,1.04,+5deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=111.0 rc=(9,-1,-2,3)
+00:04:10.045 PLANT marker yaw ID19: -3.4 deg (n=5) bad=False
+00:04:10.047 WALL-EKF leg 3/5 ID19 done: pose=(-0.04,-0.07,1.05) th=+5.0 alpha=+1.9 sigma=0.05 | ID19=(+0.58,-0.08,1.01) ID23=(+0.56,+0.38,1.03)
+00:04:10.090 WALL-EKF searching ID39 (not in the EKF yet)
+00:04:10.414 WALL-EKF search-sweep -> ID39 pose=(-0.03,-0.11,1.04,+5deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=111.0 rc=(-8,0,0,-12)
+00:04:10.876 PLANT marker yaw ID19: -3.7 deg (n=5) bad=False
+00:04:11.247 WALL-EKF search-sweep -> ID39 pose=(-0.02,-0.17,1.05,+7deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=112.0 rc=(-9,0,0,-15)
+00:04:11.714 PLANT marker yaw ID19: -8.3 deg (n=5) bad=False
+00:04:12.088 WALL-EKF search-sweep -> ID39 pose=(+0.00,-0.15,1.07,+13deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=114.0 rc=(-9,-8,0,-15)
+00:04:12.533 PLANT marker yaw ID19: -13.3 deg (n=5) bad=False
+00:04:12.904 WALL-EKF search-sweep -> ID39 pose=(+0.00,-0.08,1.04,+17deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19, 23] tof=111.0 rc=(-4,-8,0,6)
+00:04:13.351 PLANT marker yaw ID19: -16.2 deg (n=5) bad=False
+00:04:13.719 WALL-EKF search-sweep -> ID39 pose=(-0.03,-0.04,1.05,+16deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19, 23] tof=112.0 rc=(9,-3,0,15)
+00:04:14.171 PLANT marker yaw ID19: -12.3 deg (n=5) bad=False
+00:04:14.526 WALL-EKF search-sweep -> ID39 pose=(-0.05,-0.05,1.05,+12deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19, 23] tof=112.0 rc=(8,0,0,15)
+00:04:14.987 PLANT marker yaw ID19: -6.6 deg (n=5) bad=False
+00:04:15.346 WALL-EKF search-sweep -> ID39 pose=(-0.06,-0.09,1.06,+6deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=113.0 rc=(0,1,0,15)
+00:04:15.813 PLANT marker yaw ID19: -2.3 deg (n=5) bad=False
+00:04:16.122 WALL-EKF ID39 not found by the sweep -> back off 0.30 m and climb to ToF 195 cm
+00:04:16.169 WALL-EKF search-up -> ID39 pose=(-0.05,-0.11,1.07,+1deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=114.0 rc=(-8,-15,25,0)
+00:04:16.627 PLANT marker yaw ID19: +0.6 deg (n=5) bad=False
+00:04:16.990 WALL-EKF search-up -> ID39 pose=(-0.03,-0.09,1.11,+1deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=118.0 rc=(0,-15,25,-1)
+00:04:17.452 PLANT marker yaw ID19: +0.9 deg (n=5) bad=False
+00:04:17.823 WALL-EKF search-up -> ID39 pose=(-0.11,-0.07,1.22,+1deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=130.0 rc=(0,-12,25,0)
+00:04:18.291 PLANT marker yaw ID19: +0.6 deg (n=5) bad=False
+00:04:18.665 WALL-EKF search-up -> ID39 pose=(-0.25,-0.07,1.33,+1deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19] tof=141.0 rc=(1,-9,25,0)
+00:04:19.127 PLANT marker yaw ID19: +0.7 deg (n=5) bad=False
+00:04:19.491 WALL-EKF search-up -> ID39 pose=(-0.35,-0.05,1.43,+1deg) target=unknown (searching) sig=0.05 relsig_ID39=inf seen=[19, 23] tof=151.0 rc=(9,2,25,-1)
+00:04:19.533 WALL-EKF new marker ID39 at (+0.57,-0.09,1.57) sigma=0.09
+00:04:19.959 PLANT marker yaw ID19: +0.9 deg (n=5) bad=False
+00:04:20.312 WALL-EKF fly -> ID39 pose=(-0.41,-0.09,1.54,+1deg) target=(-0.04,-0.11,1.59) sig=0.05 relsig_ID39=0.04 seen=[23, 39] tof=162.0 rc=(1,15,15,-1)
+00:04:20.776 PLANT marker yaw ID39: -3.3 deg (n=5) bad=False
+00:04:21.147 WALL-EKF fly -> ID39 pose=(-0.31,-0.16,1.60,+1deg) target=(-0.04,-0.11,1.59) sig=0.06 relsig_ID39=0.04 seen=[39] tof=167.0 rc=(-8,14,0,0)
+00:04:21.621 PLANT marker yaw ID39: +5.1 deg (n=5) bad=False
+00:04:21.989 WALL-EKF fly -> ID39 pose=(-0.14,-0.13,1.59,-2deg) target=(-0.04,-0.11,1.60) sig=0.05 relsig_ID39=0.04 seen=[39] tof=165.0 rc=(-8,9,1,-3)
+00:04:22.410 WALL-EKF leg 4/5 ID39 done: pose=(-0.07,-0.12,1.57) th=-0.4 alpha=+1.9 sigma=0.05 | ID19=(+0.58,-0.08,1.01) ID23=(+0.56,+0.38,1.03) ID39=(+0.56,-0.09,1.60)
+00:04:22.459 PLANT marker yaw ID39: +1.9 deg (n=5) bad=False
+00:04:22.813 WALL-EKF fly -> ID19 pose=(-0.01,-0.11,1.57,-0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[39] tof=163.0 rc=(0,0,-22,-1)
+00:04:23.628 WALL-EKF fly -> ID19 pose=(+0.02,-0.11,1.50,-1deg) target=(-0.02,-0.10,1.01) sig=0.09 relsig_ID19=0.08 seen=[] tof=156.0 rc=(-1,-9,-22,-2)
+00:04:24.436 WALL-EKF fly -> ID19 pose=(+0.02,-0.11,1.38,-1deg) target=(-0.02,-0.10,1.01) sig=0.13 relsig_ID19=0.13 seen=[] tof=144.0 rc=(-1,-9,-22,-2)
+00:04:25.257 WALL-EKF fly -> ID19 pose=(+0.02,-0.11,1.28,-2deg) target=(-0.02,-0.10,1.01) sig=0.17 relsig_ID19=0.17 seen=[] tof=134.0 rc=(-1,-9,-22,-3)
+00:04:25.444 PLANT marker yaw ID19: +1.5 deg (n=3) bad=False
+00:04:26.081 WALL-EKF fly -> ID19 pose=(+0.01,-0.13,1.20,+0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=126.0 rc=(-8,-8,-16,-1)
+00:04:26.251 PLANT marker yaw ID19: +1.8 deg (n=5) bad=False
+00:04:26.918 WALL-EKF fly -> ID19 pose=(-0.06,-0.11,1.16,+0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=122.0 rc=(-3,9,-15,-1)
+00:04:27.088 PLANT marker yaw ID19: +1.9 deg (n=5) bad=False
+00:04:27.733 WALL-EKF fly -> ID19 pose=(-0.07,-0.08,1.12,+0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=119.0 rc=(3,9,-15,-1)
+00:04:27.919 PLANT marker yaw ID19: +2.1 deg (n=5) bad=False
+00:04:28.559 WALL-EKF fly -> ID19 pose=(-0.02,-0.07,1.10,-0deg) target=(-0.02,-0.10,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=116.0 rc=(8,0,-15,-1)
+00:04:28.738 PLANT marker yaw ID19: +2.9 deg (n=5) bad=False
+00:04:29.063 WALL-EKF leg 5/5 ID19 done: pose=(+0.01,-0.08,1.07) th=-0.6 alpha=+1.9 sigma=0.05 | ID19=(+0.58,-0.08,1.01) ID23=(+0.56,+0.38,1.03) ID39=(+0.56,-0.09,1.60)
+00:04:29.066 PLANT complete (wall-EKF tour done [19, 23, 19, 39, 19]) -> landing  [ID13=NOT SEEN, ID9=NOT SEEN, ID11=NOT SEEN, ID16=NOT SEEN, ID18=NOT SEEN, ID19=OK]
+00:04:29.103 LANDING: plant test: wall-EKF tour done [19, 23, 19, 39, 19]
+00:04:29.406 stale/unexpected response drained before land#1: 'ok'
+00:04:29.407 LAND sent (attempt 1/3) alt0=112.0
+00:04:30.424 descent observed in telemetry
+00:04:32.455 land-phase response: 'ok'
+00:04:32.862 LANDED (telemetry: on ground). Verify physically.
+00:04:34.973 quit requested
+00:04:35.039 Final commander state: LANDED. Logs in logs

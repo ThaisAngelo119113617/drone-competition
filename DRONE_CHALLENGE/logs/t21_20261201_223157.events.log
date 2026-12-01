@@ -1,0 +1,86 @@
+22:31:57.283 Battery: 90%
+22:31:59.505 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+22:32:05.266 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+22:32:05.707 takeoff confirmed
+22:32:05.746 stale/unexpected response drained before takeoff: 'ok'
+22:32:05.750 TAKEOFF sent (single attempt, never retried)
+22:32:09.346 takeoff VERIFIED by telemetry: settled at alt=85cm (ack=None)
+22:32:09.358 FLYING: starting supervised height acquisition
+22:32:11.022 WATCHDOG: setpoint stale -> rc zero
+22:32:11.210 WATCHDOG: GUI stalled 0.5s -> rc zero
+22:32:11.272 WATCHDOG: GUI stalled 0.6s -> rc zero
+22:32:11.334 WATCHDOG: GUI stalled 0.7s -> rc zero
+22:32:11.461 WATCHDOG: GUI stalled 0.8s -> rc zero
+22:32:11.586 WATCHDOG: GUI stalled 0.9s -> rc zero
+22:32:11.649 WATCHDOG: GUI stalled 1.0s -> rc zero
+22:32:11.774 WATCHDOG: GUI stalled 1.1s -> rc zero
+22:32:11.837 WATCHDOG: GUI stalled 1.2s -> rc zero
+22:32:11.959 WATCHDOG: GUI stalled 1.3s -> rc zero
+22:32:12.085 WATCHDOG: GUI stalled 1.4s -> rc zero
+22:32:12.148 WATCHDOG: GUI stalled 1.5s -> rc zero
+22:32:13.453 WATCHDOG: setpoint stale -> rc zero
+22:32:13.642 WATCHDOG: GUI stalled 0.5s -> rc zero
+22:32:13.704 WATCHDOG: GUI stalled 0.6s -> rc zero
+22:32:13.828 WATCHDOG: GUI stalled 0.7s -> rc zero
+22:32:13.890 WATCHDOG: GUI stalled 0.8s -> rc zero
+22:32:14.014 WATCHDOG: GUI stalled 0.9s -> rc zero
+22:32:14.076 WATCHDOG: GUI stalled 1.0s -> rc zero
+22:32:14.202 WATCHDOG: GUI stalled 1.1s -> rc zero
+22:32:14.326 WATCHDOG: GUI stalled 1.2s -> rc zero
+22:32:14.389 WATCHDOG: GUI stalled 1.3s -> rc zero
+22:32:14.516 WATCHDOG: GUI stalled 1.4s -> rc zero
+22:32:14.578 WATCHDOG: GUI stalled 1.5s -> rc zero
+22:32:14.705 WATCHDOG: GUI stalled 1.6s -> rc zero
+22:32:14.827 WATCHDOG: GUI stalled 1.7s -> rc zero
+22:32:14.891 WATCHDOG: GUI stalled 1.8s -> rc zero
+22:32:15.015 WATCHDOG: GUI stalled 1.9s -> rc zero
+22:32:15.077 WATCHDOG: GUI stalled 2.0s -> rc zero
+22:32:15.204 WATCHDOG: GUI stalled 2.1s -> rc zero
+22:32:15.327 WATCHDOG: GUI stalled 2.2s -> rc zero
+22:32:15.390 WATCHDOG: GUI stalled 2.3s -> rc zero
+22:32:15.514 WATCHDOG: GUI stalled 2.4s -> rc zero
+22:32:15.576 WATCHDOG: GUI stalled 2.5s -> rc zero
+22:32:15.703 WATCHDOG: GUI stalled 2.6s -> rc zero
+22:32:15.826 WATCHDOG: GUI stalled 2.7s -> rc zero
+22:32:22.305 HEIGHT REACHED (tof=124cm). Press G to align.
+22:32:22.307 WEAVE start (standalone): local x=+0.05 y=+0.00 (world +1.88, +0.13); 6 waypoints then the plant ID13
+22:32:22.307 MISSION: -> W_APPROACH
+22:32:22.362 WEAVE SEEN ID8 (purple bottom) at 0.92 m, t=0.1 s, phase=W_APPROACH
+22:32:25.418 MISSION: -> W_CLIMB
+22:32:30.592 WEAVE SEEN ID5 (purple top) at 0.62 m, t=8.3 s, phase=W_CLIMB
+22:32:35.773 WATCHDOG: setpoint stale -> rc zero
+22:32:35.961 WATCHDOG: GUI stalled 0.5s -> rc zero
+22:32:36.024 WATCHDOG: GUI stalled 0.6s -> rc zero
+22:32:36.086 WATCHDOG: GUI stalled 0.7s -> rc zero
+22:32:36.211 WATCHDOG: GUI stalled 0.8s -> rc zero
+22:32:36.275 WATCHDOG: GUI stalled 0.9s -> rc zero
+22:32:36.398 WATCHDOG: GUI stalled 1.0s -> rc zero
+22:32:36.523 WATCHDOG: GUI stalled 1.1s -> rc zero
+22:32:36.586 WATCHDOG: GUI stalled 1.2s -> rc zero
+22:32:36.712 WATCHDOG: GUI stalled 1.3s -> rc zero
+22:32:36.775 WATCHDOG: GUI stalled 1.4s -> rc zero
+22:32:36.896 WATCHDOG: GUI stalled 1.5s -> rc zero
+22:32:37.021 WATCHDOG: GUI stalled 1.6s -> rc zero
+22:32:37.083 WATCHDOG: GUI stalled 1.7s -> rc zero
+22:32:37.208 WATCHDOG: GUI stalled 1.8s -> rc zero
+22:32:37.270 WATCHDOG: GUI stalled 1.9s -> rc zero
+22:32:37.393 WATCHDOG: GUI stalled 2.0s -> rc zero
+22:32:37.518 WATCHDOG: GUI stalled 2.1s -> rc zero
+22:32:37.581 WATCHDOG: GUI stalled 2.2s -> rc zero
+22:32:37.706 WATCHDOG: GUI stalled 2.3s -> rc zero
+22:32:37.831 WATCHDOG: GUI stalled 2.4s -> rc zero
+22:32:37.893 WATCHDOG: GUI stalled 2.5s -> rc zero
+22:32:38.016 WATCHDOG: GUI stalled 2.6s -> rc zero
+22:32:38.078 WATCHDOG: GUI stalled 2.7s -> rc zero
+22:32:38.202 WATCHDOG: GUI stalled 2.8s -> rc zero
+22:32:38.326 WATCHDOG: GUI stalled 2.9s -> rc zero
+22:32:38.388 WATCHDOG: GUI stalled 3.0s -> rc zero
+22:32:38.451 LANDING: GUI stalled 3.0s
+22:32:38.753 stale/unexpected response drained before land#1: 'ok'
+22:32:38.753 LAND sent (attempt 1/3) alt0=167.0
+22:32:39.765 descent observed in telemetry
+22:32:42.453 land-phase response: 'ok'
+22:32:42.908 LANDED (telemetry: on ground). Verify physically.
+22:32:46.695 quit requested
+22:32:46.739 EKF shadow: 16 steps, mean 0.82 ms/step; NIS pos nan
+22:32:46.770 Final commander state: LANDED. Logs in logs

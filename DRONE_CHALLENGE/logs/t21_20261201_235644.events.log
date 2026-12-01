@@ -1,0 +1,10 @@
+23:56:44.027 PLANT TEST: place the drone 1.10 m from the plant centre, nose towards ID13. stop_R=1.10m corner_xy=±0.85m, hover 1.0 s, climb to tof 97 cm, stop after "lap", limit 180 s. SPACE = pause | P/L = land | E/K = EMERGENCY motor cut | Q = land and quit
+23:56:44.235 Battery: 36%
+23:56:44.235 Battery below 50%: takeoff will be blocked
+23:56:46.139 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+23:56:47.427 takeoff blocked: battery 36% < 50%
+23:56:47.959 Y ignored (no pending confirmation)
+23:56:51.714 takeoff blocked: battery 36% < 50%
+23:56:52.225 Y ignored (no pending confirmation)
+23:57:01.059 quit requested
+23:57:01.123 Final commander state: GROUNDED. Logs in logs

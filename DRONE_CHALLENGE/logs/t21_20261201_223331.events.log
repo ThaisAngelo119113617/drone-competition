@@ -1,0 +1,43 @@
+22:33:32.082 Battery: 76%
+22:33:34.002 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+22:33:36.337 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+22:33:36.825 takeoff confirmed
+22:33:36.871 TAKEOFF sent (single attempt, never retried)
+22:33:40.260 takeoff VERIFIED by telemetry: settled at alt=99cm (ack=None)
+22:33:40.290 FLYING: starting supervised height acquisition
+22:33:47.474 WATCHDOG: setpoint stale -> rc zero
+22:33:47.661 WATCHDOG: GUI stalled 0.5s -> rc zero
+22:33:47.724 WATCHDOG: GUI stalled 0.6s -> rc zero
+22:33:47.786 WATCHDOG: GUI stalled 0.7s -> rc zero
+22:33:47.911 WATCHDOG: GUI stalled 0.8s -> rc zero
+22:33:47.974 WATCHDOG: GUI stalled 0.9s -> rc zero
+22:33:48.099 WATCHDOG: GUI stalled 1.0s -> rc zero
+22:33:48.225 WATCHDOG: GUI stalled 1.1s -> rc zero
+22:33:48.287 WATCHDOG: GUI stalled 1.2s -> rc zero
+22:33:48.412 WATCHDOG: GUI stalled 1.3s -> rc zero
+22:33:48.474 WATCHDOG: GUI stalled 1.4s -> rc zero
+22:33:48.598 WATCHDOG: GUI stalled 1.5s -> rc zero
+22:33:48.722 WATCHDOG: GUI stalled 1.6s -> rc zero
+22:33:48.784 WATCHDOG: GUI stalled 1.7s -> rc zero
+22:33:48.909 WATCHDOG: GUI stalled 1.8s -> rc zero
+22:33:48.971 WATCHDOG: GUI stalled 1.9s -> rc zero
+22:33:49.096 WATCHDOG: GUI stalled 2.0s -> rc zero
+22:33:49.221 WATCHDOG: GUI stalled 2.1s -> rc zero
+22:33:49.283 WATCHDOG: GUI stalled 2.2s -> rc zero
+22:33:49.407 WATCHDOG: GUI stalled 2.3s -> rc zero
+22:33:49.472 WATCHDOG: GUI stalled 2.4s -> rc zero
+22:33:49.595 WATCHDOG: GUI stalled 2.5s -> rc zero
+22:33:49.719 WATCHDOG: GUI stalled 2.6s -> rc zero
+22:33:49.781 WATCHDOG: GUI stalled 2.7s -> rc zero
+22:33:49.907 WATCHDOG: GUI stalled 2.8s -> rc zero
+22:33:49.970 WATCHDOG: GUI stalled 2.9s -> rc zero
+22:33:50.094 WATCHDOG: GUI stalled 3.0s -> rc zero
+22:33:50.156 LANDING: GUI stalled 3.0s
+22:33:50.458 stale/unexpected response drained before land#1: 'ok'
+22:33:50.458 LAND sent (attempt 1/3) alt0=118.0
+22:33:51.372 descent observed in telemetry
+22:33:53.853 land-phase response: 'ok'
+22:33:54.105 LANDED (telemetry: on ground). Verify physically.
+22:33:55.558 quit requested
+22:33:55.605 EKF shadow: 342 steps, mean 0.02 ms/step; NIS pos nan
+22:33:55.639 Final commander state: LANDED. Logs in logs

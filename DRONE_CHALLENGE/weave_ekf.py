@@ -1,4 +1,4 @@
-
+#!/usr/bin/env python3
 """
 weave_ekf.py  -  TEL310 Tello: EKF-driven weave + EKF-driven final wall tour (test file)
 
@@ -9,14 +9,15 @@ WHY THIS FILE
 
   This file keeps EVERYTHING else of the mission (Commander, safety, keys, hoop, slalom, plant lap, logging) and replaces
   only those two parts:
-    1) WEAVE  = EKF-SLAM: the poles are landmarks INSIDE the EKF state, with a large prior uncertainty
-                (the old map is only a first guess). Waypoints are recomputed every frame relative to the ESTIMATED poles.
+    1) WEAVE  = EKF-SLAM with NO map: each pole enters the EKF state the first time the camera sees it
+                (landmark initialisation). Waypoints are recomputed every frame relative to the ESTIMATED poles.
+                The weave ENDS past green (no plant part: the plant is done by another team member) -> _weave_done().
     2) TOUR   = 3D EKF in a "wall frame" anchored on ID19. The wall markers 23 / 39 / 18 are landmarks in the state.
                 Each leg is the same code: "fly to 0.60 m in front of the estimated marker" (no label-specific moves).
 
 HOW TO RUN (put this file next to mission_all_5_v2.py)
   python weave_ekf.py --sim both                      # offline test, no drone: old vs new, poles moved
-  python weave_ekf.py --start-at weave                # real flight: weave only (EKF-SLAM) + plant chain as before
+  python weave_ekf.py                                 # real flight: weave only (EKF-SLAM, no map), lands past green
   python weave_ekf.py --start-at id18                 # real flight: ID18 -> ID19 -> EKF tour -> land
   python weave_ekf.py --start-at weave --weave-mode fixed   # the OLD weave, for an A/B comparison
   python weave_ekf.py --start-at id18 --tour-mode labels    # the OLD tour
@@ -26,6 +27,8 @@ LOGS: logs/weave_slam_<time>.csv and logs/wall_ekf_<time>.csv (one row per camer
 
 FORMULAS (Thrun, Probabilistic Robotics)
   Prediction (holonomic velocity model):   mu_bar = g(mu, u),   Sigma_bar = G Sigma G^T + Fx^T R Fx
+  New landmark (first sighting, Table 10.1):  m = [x + r cos(phi+theta), y + r sin(phi+theta)]
+      state grows by 2:  S_mm = Gp S_pp Gp^T + Gz Q Gz^T,  S_m* = Gp S_p*   (Gp = dm/d pose, Gz = dm/d(r,phi))
   Range-bearing measurement (Table 7.2 / 10.1):
       dx = m_x - x,  dy = m_y - y,  q = dx^2 + dy^2
       z_hat = [ sqrt(q) ,  atan2(dy, dx) - theta ]
@@ -39,6 +42,7 @@ import argparse
 import csv
 import importlib
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -47,24 +51,26 @@ import numpy as np
 
 # ============================================================================ TUNABLES (edit here)
 # ---- weave (local weave frame, as in mission_all_5_v2: X forward along the poles, Y LEFT, theta CCW, origin = start)
-WS_PRIOR = {'purple': (0.75, 0.0), 'blue': (1.60, 0.0), 'green': (2.11, 0.0), 'plant': (3.90, -0.10)}   # = old WV_MAP, now only a FIRST GUESS
-WS_ID2LM = {8: 'purple', 5: 'purple', 6: 'blue', 7: 'green', 13: 'plant'}    # known correspondences: ArUco ID -> landmark
-WS_LOOK_ID = {'purple': 5, 'blue': 6, 'green': 7, 'plant': 13}               # marker used for the height hold when looking at a landmark
-WS_LM_SIGMA0 = 0.35        # m: prior sigma of every pole position (how far we allow a pole to be moved)
+WS_POLES = ('purple', 'blue', 'green')                                   # the three weave poles (NO coordinates: no map)
+WS_ID2LM = {8: 'purple', 5: 'purple', 6: 'blue', 7: 'green', 13: 'id13'}  # known correspondences: ArUco ID -> landmark (8 and 5 are the same pole)
+#   id13 = the marker after the course, used ONLY as an extra landmark (no plant task here): past green no pole marker is in view
+#   (they face the start), so without it the EKF would only dead-reckon on the last leg. It is also added when first seen (no map).
+WS_LOOK_ID = {'purple': 5, 'blue': 6, 'green': 7, 'id13': 13}                        # marker used for the height hold when looking at a pole
+WS_SWEEP_DEG, WS_SWEEP_PERIOD = 30.0, 4.0  # deg, s: camera sweep around the course direction while a needed pole was never seen
 WS_LM_READY = 0.15         # m: a pole must be known this well before a waypoint that depends on it is flown
 WS_SIDE = 0.40             # m: lateral distance when passing a pole (old waypoints used 0.40)
 WS_CLEAR = 0.30            # m: a waypoint is pushed out to at least this distance from every pole
 WS_MIN_POLE_DIST = 0.15    # m: EKF says the drone is closer than this to a pole -> land
 WS_REPEL_R, WS_REPEL_K = 0.30, 2.0   # m, gain: pole repulsion radius / strength (shifts the target away from a close pole)
-WS_LOOK_S = 5.0            # s: max time spent hovering + yawing to look at a pole that is not known yet -> land
+WS_LOOK_S = 8.0            # s: max time spent hovering + turning to find / look at a pole that is not known yet -> land
 WS_VG_SCALE = 1.0          # x: Tello speed correction in the weave (the plant lap uses 1.6)
-WS_ROUTE = [               # (anchor, along the course, side +1 = LEFT / -1 = RIGHT, landmark to look at, landmarks that must be known)
+WS_ROUTE = [               # (anchor, along the course, side +1 = LEFT / -1 = RIGHT, pole to look at (None = along the course), poles that must be known)
     ('purple', -0.30, -1, 'purple', ('purple',)),            # before purple, RIGHT side          (old WP1 0.45,-0.40)
-    ('purple', +0.35, -1, 'blue',   ('purple',)),            # past purple, still RIGHT           (old WP2 1.10,-0.40)
+    ('purple', +0.35, -1, 'blue',   ('purple', 'blue')),     # past purple, still RIGHT           (old WP2 1.10,-0.40)
     ('purple', +0.50, +1, 'blue',   ('purple', 'blue')),     # crossed behind purple -> LEFT      (old WP3 1.25,+0.40)
     ('mid_bg',  0.00, +1, 'green',  ('blue', 'green')),      # between blue and green, LEFT       (old WP4 1.85,+0.40)
-    ('mid_bg',  0.00, -1, 'plant',  ('blue', 'green')),      # in FRONT of green -> RIGHT         (old WP5 1.85,-0.40)
-    ('green',  +0.34, -1, 'plant',  ('green',)),             # past green on the RIGHT            (old WP6 2.45,-0.40)
+    ('mid_bg',  0.00, -1, 'id13',   ('blue', 'green')),      # in FRONT of green -> RIGHT         (old WP5 1.85,-0.40)
+    ('green',  +0.34, -1, 'id13',   ('green',)),             # past green on the RIGHT = END of the weave (old WP6 2.45,-0.40)
 ]
 # ---- wall tour (wall frame: origin = ID19 marker centre, X towards the wall, Y LEFT seen from the drone, Z UP; theta = 0 = facing the wall)
 WALL_PRIOR = {23: (0.0, +0.50, 0.0), 39: (0.0, 0.0, +0.50), 18: (0.0, -0.52, 0.0)}   # relative to ID19 (Z is added to the ID19 height)
@@ -101,30 +107,26 @@ def clamp(v, lim):
     return int(max(-lim, min(lim, v)))
 
 
-# ============================================================================ 1) EKF-SLAM for the weave
+# ============================================================================ 1) EKF-SLAM for the weave (NO map: poles are added when first seen)
 class SlamEKF:
-    """State mu = [x, y, theta, m1x, m1y, m2x, m2y, ...]  (robot pose + 2D pole positions).
-    The poles start at the old map with sigma WS_LM_SIGMA0, so the measurements decide where they really are."""
+    """State mu = [x, y, theta,  m1x, m1y,  m2x, m2y, ...]  = robot pose + every pole SEEN SO FAR.
+    No map: a pole enters the state the first time the camera sees it (EKF-SLAM landmark initialisation),
+    so moving a pole changes nothing. The frame is the drone's own start pose (x forward, y left)."""
 
-    def __init__(self, pose0, pose_cov, prior=WS_PRIOR, lm_sigma=WS_LM_SIGMA0, q_xy=WV_Q_XY, q_th=WV_Q_TH):
-        self.names = list(prior)
-        self.idx = {n: 3 + 2 * k for k, n in enumerate(self.names)}
-        n = 3 + 2 * len(self.names)
-        self.mu = np.zeros(n)
-        self.mu[:3] = pose0
-        self.Sigma = np.zeros((n, n))
-        self.Sigma[:3, :3] = pose_cov
-        for name, (mx, my) in prior.items():
-            j = self.idx[name]
-            self.mu[j:j + 2] = mx, my
-            self.Sigma[j, j] = self.Sigma[j + 1, j + 1] = lm_sigma ** 2
+    def __init__(self, pose0, pose_cov, q_xy=WV_Q_XY, q_th=WV_Q_TH):
+        self.mu = np.array(pose0, float)
+        self.Sigma = np.array(pose_cov, float)
+        self.idx = {}                                    # landmark name -> index of its x in mu
         self.q_xy, self.q_th = q_xy, q_th
         self.last = {}
-        self.nupd = {k: [0, 0] for k in self.names}     # accepted / rejected per landmark
+        self.nupd = {k: [0, 0] for k in set(WS_ID2LM.values())}   # accepted / rejected per landmark
 
     @property
     def pose(self):
         return self.mu[:3]
+
+    def known(self, name):
+        return name in self.idx
 
     def predict(self, v_f, v_l, w, dt):
         """Holonomic velocity model. Only the robot block moves (the poles do not move): Sigma_bar = G Sigma G^T + Fx^T R Fx."""
@@ -142,10 +144,41 @@ class SlamEKF:
         S[:, :3] = S[:, :3] @ G.T
         S[:3, :3] += R
 
-    def update(self, name, cam_x, cam_z, gate=GATE_2):
-        """Range-bearing to landmark `name` (Thrun Table 10.1). cam_x right, cam_z forward (camera frame)."""
+    @staticmethod
+    def _z(cam_x, cam_z):
         r = math.hypot(cam_x, cam_z)
-        z = np.array([r, math.atan2(-cam_x, cam_z)])
+        return r, math.atan2(-cam_x, cam_z), np.diag([(SIG_R0 + SIG_R1 * r) ** 2, SIG_PHI ** 2])
+
+    def add_landmark(self, name, cam_x, cam_z):
+        """First sighting (inverse measurement model, Thrun Table 10.1):  m = [x + r cos(phi+theta),  y + r sin(phi+theta)]
+        The state grows by 2. New covariance blocks:  S_mm = Gp S_pp Gp^T + Gz Q Gz^T,   S_m* = Gp S_p*
+        with Gp = dm/d(x,y,theta) and Gz = dm/d(r,phi)."""
+        r, phi, Q = self._z(cam_x, cam_z)
+        x, y, th = self.mu[:3]
+        a = th + phi
+        m = np.array([x + r * math.cos(a), y + r * math.sin(a)])
+        Gp = np.array([[1.0, 0.0, -r * math.sin(a)], [0.0, 1.0, r * math.cos(a)]])
+        Gz = np.array([[math.cos(a), -r * math.sin(a)], [math.sin(a), r * math.cos(a)]])
+        n = len(self.mu)
+        S = np.zeros((n + 2, n + 2))
+        S[:n, :n] = self.Sigma
+        cross = Gp @ self.Sigma[:3, :]                   # 2 x n
+        S[n:, :n] = cross
+        S[:n, n:] = cross.T
+        S[n:, n:] = Gp @ self.Sigma[:3, :3] @ Gp.T + Gz @ Q @ Gz.T
+        self.mu = np.concatenate([self.mu, m])
+        self.Sigma = S
+        self.idx[name] = n
+        self.last = {'name': name, 'nis': 0.0, 'ok': True, 'init': True}
+        return 'init'
+
+    def update(self, name, cam_x, cam_z, gate=GATE_2):
+        """Range-bearing to landmark `name` (Thrun Table 10.1). cam_x right, cam_z forward (camera frame).
+        Unknown landmark -> add it to the state instead (no map)."""
+        if name not in self.idx:
+            return self.add_landmark(name, cam_x, cam_z)
+        r, phi_m, Q = self._z(cam_x, cam_z)
+        z = np.array([r, phi_m])
         j = self.idx[name]
         x, y, th = self.mu[:3]
         dx, dy = self.mu[j] - x, self.mu[j + 1] - y
@@ -155,7 +188,6 @@ class SlamEKF:
         H = np.zeros((2, len(self.mu)))
         H[:, :3] = [[-dx / sq, -dy / sq, 0.0], [dy / q, -dx / q, -1.0]]         # d z / d robot
         H[:, j:j + 2] = [[dx / sq, dy / sq], [-dy / q, dx / q]]                  # d z / d landmark
-        Q = np.diag([(SIG_R0 + SIG_R1 * r) ** 2, SIG_PHI ** 2])
         nu = z - z_hat
         nu[1] = wrap(nu[1])
         S = H @ self.Sigma @ H.T + Q
@@ -177,18 +209,29 @@ class SlamEKF:
         return float(self.mu[j]), float(self.mu[j + 1])
 
     def lm_sigma(self, name):
+        if name not in self.idx:
+            return float('inf')
         j = self.idx[name]
         return float(math.sqrt(self.Sigma[j, j] + self.Sigma[j + 1, j + 1]))
 
     def sigma_xy(self):
         return float(math.sqrt(self.Sigma[0, 0] + self.Sigma[1, 1]))
 
+    def rel_sigma(self, name):
+        """sigma of (pole - drone) = how well the EKF knows where the pole is RELATIVE TO THE DRONE (what matters for not hitting it).
+        Var(m - p) = S_mm + S_pp - S_mp - S_pm.  (The absolute sigma can never drop below the drone's own sigma.)"""
+        if name not in self.idx:
+            return float('inf')
+        j = self.idx[name]
+        C = self.Sigma[j:j + 2, j:j + 2] + self.Sigma[:2, :2] - self.Sigma[j:j + 2, :2] - self.Sigma[:2, j:j + 2]
+        return float(math.sqrt(max(np.trace(C), 0.0)))
+
 
 def ws_axis(ekf):
-    """Course direction u (purple -> green, from the ESTIMATED poles) and its LEFT normal n."""
-    if ekf.lm_sigma('purple') < 0.20 and ekf.lm_sigma('green') < 0.20:
-        p, g = np.array(ekf.lm('purple')), np.array(ekf.lm('green'))
-        d = g - p
+    """Course direction u (purple -> green, from the ESTIMATED poles) and its LEFT normal n.
+    Before both are known: the start heading (x axis = the drone's nose at the start)."""
+    if ekf.known('purple') and ekf.known('green') and ekf.rel_sigma('purple') < 0.20 and ekf.rel_sigma('green') < 0.20:
+        d = np.array(ekf.lm('green')) - np.array(ekf.lm('purple'))
         if np.linalg.norm(d) > 0.3:
             u = d / np.linalg.norm(d)
             return u, np.array([-u[1], u[0]])
@@ -197,24 +240,28 @@ def ws_axis(ekf):
 
 def ws_waypoint(ekf, i):
     """Waypoint i, recomputed from the CURRENT pole estimates:  wp = anchor + along * u + side * WS_SIDE * n,
-    then pushed out to WS_CLEAR from every pole. Returns (X, Y, look_name, needed_landmarks)."""
+    then pushed out to WS_CLEAR from every known pole. Returns (X, Y, look_name, needed) or None if a needed pole is not in the EKF yet."""
     anchor, along, side, look, need = WS_ROUTE[i]
+    if not all(ekf.known(n) for n in need):
+        return None
     u, n = ws_axis(ekf)
     if anchor == 'mid_bg':
         a = 0.5 * (np.array(ekf.lm('blue')) + np.array(ekf.lm('green')))
     else:
         a = np.array(ekf.lm(anchor))
     wp = a + along * u + side * WS_SIDE * n
-    for pole in ('purple', 'blue', 'green'):
-        p = np.array(ekf.lm(pole))
-        d = wp - p
-        if np.linalg.norm(d) < WS_CLEAR:
-            wp = p + (d / max(np.linalg.norm(d), 1e-6)) * WS_CLEAR
+    for pole in WS_POLES:
+        if ekf.known(pole):
+            p = np.array(ekf.lm(pole))
+            d = wp - p
+            if np.linalg.norm(d) < WS_CLEAR:
+                wp = p + (d / max(np.linalg.norm(d), 1e-6)) * WS_CLEAR
     return float(wp[0]), float(wp[1]), look, need
 
 
-def fly_to(pose, X, Y, look_xy):
-    """Same P controller as mission_all_5_v2._wv_fly_to: world error -> body error (rotate by -theta), turn first if |heading error| > 15 deg."""
+def fly_to(pose, X, Y, look_xy, head=0.0):
+    """Same P controller as mission_all_5_v2._wv_fly_to: world error -> body error (rotate by -theta), turn first if |heading error| > 15 deg.
+    look_xy None -> hold the heading `head` (rad)."""
     x, y, th = (float(v) for v in pose)
     ex, ey = X - x, Y - y
     e_fwd = math.cos(th) * ex + math.sin(th) * ey
@@ -228,7 +275,7 @@ def fly_to(pose, X, Y, look_xy):
     if abs(e_left) > WV_WP_TOL / 3 and 0 < abs(lr) < MIN_AXIS_RC:
         lr = math.copysign(MIN_AXIS_RC, lr)
     fb, lr = clamp(fb, WV_WP_RC), clamp(lr, WV_WP_RC)
-    th_t = math.atan2(look_xy[1] - y, look_xy[0] - x) if look_xy is not None else 0.0
+    th_t = math.atan2(look_xy[1] - y, look_xy[0] - x) if look_xy is not None else head
     head_err = math.degrees(wrap(th - th_t))
     yaw = clamp(WV_K_YAW * head_err, WV_YAW_RC)
     if abs(head_err) > WV_TURN_FIRST:
@@ -238,54 +285,71 @@ def fly_to(pose, X, Y, look_xy):
 
 class WeaveBrain:
     """The decision part of the EKF weave (shared by the real App and the simulator).
-    step(now, dt, speeds, yaw_deg, obs) -> (lr, fb, yaw_rc, status). status: 'fly' / 'look' / 'hover' / 'done' / 'abort: ...'"""
+    command(now) -> (lr, fb, yaw_rc, status). status: 'fly' / 'look' / 'search' / 'hover' / 'done' / 'abort: ...'"""
 
     def __init__(self, pose0, now, log=print):
         self.ekf = SlamEKF(pose0, np.diag([0.05 ** 2, 0.05 ** 2, math.radians(5) ** 2]))
         self.i, self.stable, self.t_look, self.t_unsure = 0, 0, None, None
+        self.ready, self.hold = set(), None
         self.log = log
         self.t0 = now
 
     def observe(self, obs):
-        """obs: {id: (cam_x, cam_z)} -> one EKF update per marker (8 and 5 both update 'purple')."""
+        """obs: {id: (cam_x, cam_z)} -> one EKF update per marker (8 and 5 both update 'purple'); first sighting = new landmark."""
         for mid, (cx, cz) in obs.items():
             name = WS_ID2LM.get(mid)
             if name is None or math.hypot(cx, cz) > MAX_RANGE:
                 continue
-            self.ekf.update(name, cx, cz)
+            if self.ekf.update(name, cx, cz) == 'init':
+                x, y = self.ekf.lm(name)
+                self.log(f'WEAVE-SLAM new landmark {name} (ID{mid}) at ({x:.2f},{y:+.2f}) sigma={self.ekf.rel_sigma(name):.2f}')
 
     def command(self, now):
         e = self.ekf
         sig = e.sigma_xy()
         if sig > WV_SIGMA_LAND:
             return 0, 0, 0, f'abort: EKF lost (sigma={sig:.2f} m)'
-        for pole in ('purple', 'blue', 'green'):
-            dp = math.hypot(*(np.array(e.lm(pole)) - e.pose[:2]))
-            if dp < WS_MIN_POLE_DIST and e.lm_sigma(pole) < WS_LM_READY:
-                return 0, 0, 0, f'abort: EKF says {dp:.2f} m from the {pole} pole'
+        for pole in WS_POLES:
+            if e.known(pole):
+                dp = math.hypot(*(np.array(e.lm(pole)) - e.pose[:2]))
+                if dp < WS_MIN_POLE_DIST and pole in self.ready:
+                    return 0, 0, 0, f'abort: EKF says {dp:.2f} m from the {pole} pole'
         if self.i >= len(WS_ROUTE):
             return 0, 0, 0, 'done'
-        X, Y, look, need = ws_waypoint(e, self.i)
-        look_xy = e.lm(look)
-        unknown = [n for n in need if e.lm_sigma(n) > WS_LM_READY]
-        if unknown:                                     # ACTIVE SENSING: hover and turn the camera to the pole we still need
-            self.t_look = self.t_look or now
+        for n in WS_POLES:                              # a pole is READY once the EKF has known it well (relative sigma) at least once;
+            if e.known(n) and e.rel_sigma(n) < WS_LM_READY:     # after that the drone may lose sight of it (markers face the start)
+                self.ready.add(n)
+        need = WS_ROUTE[self.i][4]
+        missing = [n for n in need if not e.known(n)]
+        unsure = [n for n in need if e.known(n) and n not in self.ready]
+        if missing or unsure:                           # ACTIVE SENSING: hold the position, turn to the pole (or sweep to find it)
+            if self.t_look is None:
+                self.t_look, self.hold = now, (float(e.pose[0]), float(e.pose[1]))
             if now - self.t_look > WS_LOOK_S:
-                return 0, 0, 0, f'abort: {unknown} not known after {WS_LOOK_S:.0f} s (sigma={e.lm_sigma(unknown[0]):.2f} m)'
-            _, _, yaw, _ = fly_to(e.pose, e.pose[0], e.pose[1], e.lm(unknown[0]))
+                return 0, 0, 0, f'abort: {missing or unsure} not found / not known after {WS_LOOK_S:.0f} s'
             self.stable = 0
-            return 0, 0, yaw, 'look'
+            if unsure:
+                lr, fb, yaw, _ = fly_to(e.pose, self.hold[0], self.hold[1], e.lm(unsure[0]))
+                return lr, fb, yaw, 'look'
+            u, _ = ws_axis(e)                           # never seen: sweep the camera +-WS_SWEEP_DEG around the course direction
+            k = (now - self.t_look) / WS_SWEEP_PERIOD
+            head = math.atan2(u[1], u[0]) + math.radians(WS_SWEEP_DEG) * math.sin(2 * math.pi * k)
+            lr, fb, yaw, _ = fly_to(e.pose, self.hold[0], self.hold[1], None, head)
+            return lr, fb, yaw, 'search'
         self.t_look = None
+        X, Y, look, _ = ws_waypoint(e, self.i)
+        u, _ = ws_axis(e)
+        look_xy = e.lm(look) if (look is not None and e.known(look)) else None
         # REPULSION: when the EKF puts the drone closer than WS_REPEL_R to a known pole, shift the target away from it
-        # (a small potential field on top of the waypoint; stops the 0.26 m blue/green gap crossing from drifting into green)
         rx = ry = 0.0
-        for pole in ('purple', 'blue', 'green'):
-            v = e.pose[:2] - np.array(e.lm(pole))
-            dp = float(np.linalg.norm(v))
-            if dp < WS_REPEL_R and e.lm_sigma(pole) < WS_LM_READY:
-                rx, ry = rx + WS_REPEL_K * (WS_REPEL_R - dp) * v[0] / dp, ry + WS_REPEL_K * (WS_REPEL_R - dp) * v[1] / dp
+        for pole in WS_POLES:
+            if pole in self.ready:
+                v = e.pose[:2] - np.array(e.lm(pole))
+                dp = float(np.linalg.norm(v))
+                if dp < WS_REPEL_R:
+                    rx, ry = rx + WS_REPEL_K * (WS_REPEL_R - dp) * v[0] / dp, ry + WS_REPEL_K * (WS_REPEL_R - dp) * v[1] / dp
         dist = math.hypot(X - e.pose[0], Y - e.pose[1])
-        lr, fb, yaw, _ = fly_to(e.pose, X + rx, Y + ry, look_xy)
+        lr, fb, yaw, _ = fly_to(e.pose, X + rx, Y + ry, look_xy, math.atan2(u[1], u[0]))
         if sig > WV_SIGMA_HOVER:
             self.t_unsure = self.t_unsure or now
             if now - self.t_unsure > WV_SIGMA_WAIT:
@@ -295,7 +359,8 @@ class WeaveBrain:
         self.stable = self.stable + 1 if dist < WV_WP_TOL else max(0, self.stable - 2)
         if self.stable >= WV_WP_STABLE:
             self.log(f'WEAVE-SLAM WP {self.i + 1}/{len(WS_ROUTE)} reached at ({e.pose[0]:+.2f},{e.pose[1]:+.2f}) target ({X:+.2f},{Y:+.2f}) '
-                     f'sigma={sig:.2f} | poles: ' + ' '.join(f'{n}=({e.lm(n)[0]:.2f},{e.lm(n)[1]:+.2f})±{e.lm_sigma(n):.2f}' for n in e.names))
+                     f'sigma={sig:.2f} | poles: ' + ' '.join(f'{n}=({e.lm(n)[0]:.2f},{e.lm(n)[1]:+.2f})+-{e.rel_sigma(n):.2f}'
+                                                             for n in WS_POLES if e.known(n)))
             self.i += 1
             self.stable = 0
         return lr, fb, yaw, 'fly'
@@ -303,16 +368,16 @@ class WeaveBrain:
     def csv_row(self, now, phase):
         e = self.ekf
         row = [round(now - self.t0, 3), phase, self.i, *(round(float(v), 4) for v in e.pose), round(e.sigma_xy(), 4)]
-        for n in e.names:
-            row += [round(e.lm(n)[0], 4), round(e.lm(n)[1], 4), round(e.lm_sigma(n), 4)]
+        for n in WS_POLES:
+            row += [round(e.lm(n)[0], 4), round(e.lm(n)[1], 4), round(e.rel_sigma(n), 4)] if e.known(n) else ['', '', '']
         L = e.last
         row += [L.get('name', ''), round(L.get('nis', float('nan')), 3), int(L.get('ok', 0))]
         return row
 
     def csv_head(self):
         h = ['t', 'phase', 'wp', 'x', 'y', 'theta', 'sigma_xy']
-        for n in self.ekf.names:
-            h += [f'{n}_x', f'{n}_y', f'{n}_sigma']
+        for n in WS_POLES + ('id13',):
+            h += [f'{n}_x', f'{n}_y', f'{n}_relsigma']
         return h + ['last_lm', 'last_nis', 'last_ok']
 
 
@@ -543,7 +608,7 @@ def build_app(M, opts):
                 base = Path(getattr(self, '_csv').name).parent if getattr(self, '_csv', None) else Path('logs')
             except Exception:
                 base = Path('logs')
-            f = open(base / f'{name}_{time.strftime("%Y%m%d_%H%M%S")}.csv', 'w', newline='')
+            f = open(base / f'{name}_{time.strftime("%Y%m%d_%H%M%S")}.csv', 'w', newline='', buffering=1)   # line-buffered: rows survive a landing / crash
             w = csv.writer(f)
             w.writerow(head)
             return f, w
@@ -579,7 +644,7 @@ def build_app(M, opts):
                 self._ws = WeaveBrain([x0, y0, th0], now, log=self.ev)
                 self._ws_tp = (None, None)
                 self._ws_f, self._ws_w = self._ekf_csv('weave_slam', self._ws.csv_head())
-                self.ev(f'WEAVE-SLAM on: poles are EKF landmarks (prior sigma {WS_LM_SIGMA0:.2f} m), waypoints follow the estimated poles')
+                self.ev('WEAVE-SLAM on: NO map - every pole enters the EKF when first seen; waypoints follow the estimated poles; the weave ends past green')
 
         def _wv_step(self, now, obs):
             ws = getattr(self, '_ws', None)
@@ -605,56 +670,67 @@ def build_app(M, opts):
                 pass
             return {i: tuple(float(v) for v in o['xyz']) for i, o in obs.items() if i in WS_ID2LM}
 
+        def _ws_approach(self, now, obs):
+            """Flight 22:48:18: ID8 (low purple) was below the image at take-off height, the old search CLIMBED (wrong way)
+            and ID5 was in view for 6 s but ignored -> 'ID8 never seen'. Fix: ID5 in view -> go straight to W_CLIMB (it centres
+            on ID5 at 0.70 m). Neither ID8 nor ID5 -> back off slowly at constant height (wider view), never climb blindly.
+            Returns None when ID8 is in view (the old W_APPROACH handles it)."""
+            ids = set(obs)
+            if 8 in ids:
+                return None
+            if 5 in ids:
+                self.ev('WEAVE-SLAM: ID5 in view during APPROACH (ID8 not) -> W_CLIMB (centre on ID5)')
+                self._wv_seen_once = True
+                self._wv_goto('W_CLIMB', now)
+                return M.ZERO
+            if now - self._phase_t > M.WV_START_WAIT:
+                return self._abort('weave-slam: neither ID8 nor ID5 seen')
+            return self._slew((0, -10, 0, 0))                       # back off slowly, keep the height
+
         def _weave_mission(self, now, obs):
             ws = getattr(self, '_ws', None)
-            if ws is None or self.phase not in ('W_WP', 'W_PLANT'):
-                return super()._weave_mission(now, obs)            # W_APPROACH / W_CLIMB are visual (marker-relative): kept
+            if ws is not None and self.phase == 'W_APPROACH':
+                r = self._ws_approach(now, obs)
+                if r is not None:
+                    return r
+            if ws is None or self.phase != 'W_WP':
+                return super()._weave_mission(now, obs)            # W_APPROACH / W_CLIMB are visual (marker-relative), W_PLANT... = plant team
             poses = {i: tuple(float(v) for v in o['xyz']) for i, o in obs.items() if i in WS_ID2LM}
             tof = M.valid_alt(self.tele.snapshot()[0].get('tof')) if self.tele else None
-            if self.phase == 'W_WP':
-                lr, fb, yaw, status = ws.command(now)
-                ud = 0
-                if ws.i < len(WS_ROUTE):
-                    lid = WS_LOOK_ID[WS_ROUTE[ws.i][3]]
-                    if lid in poses:
-                        ud = M._wv_pcmd(-poses[lid][1], min_rc=M.WV_MIN_UD_RC)
-                if status.startswith('abort'):
-                    return self._abort('weave-slam: ' + status[7:])
-                if status == 'done':
-                    self.ev('WEAVE-SLAM: all waypoints -> plant')
-                    self._wv_goto('W_PLANT', now)
-                    return M.ZERO
-                if now - getattr(self, '_ws_logt', 0) > 1.0:
-                    self._ws_logt = now
-                    e = ws.ekf
-                    self.ev(f'WEAVE-SLAM {status} wp={ws.i + 1} pose=({e.pose[0]:+.2f},{e.pose[1]:+.2f},{math.degrees(e.pose[2]):+.0f}) '
-                            f'sig={e.sigma_xy():.2f} rc=({lr},{fb},{ud},{yaw})')
-            else:                                                   # W_PLANT: camera centring when ID13 is seen, else EKF to the ESTIMATED plant
-                if 13 in poses:
-                    return super()._weave_mission(now, obs)
-                mx, my = ws.ekf.lm('plant')
-                lr, fb, yaw, _ = fly_to(ws.ekf.pose, mx - WV_PLANT_DIST, my, (mx, my))
-                ud = 0
-                if now - self._wv_last_seen > M.WV_LOST_LAND:
-                    return self._abort('weave-slam: ID13 lost in PLANT')
+            lr, fb, yaw, status = ws.command(now)
+            ud = 0
+            if ws.i < len(WS_ROUTE):                               # height: hold the marker of the pole we look at at camera height
+                look = WS_ROUTE[ws.i][3]
+                lid = WS_LOOK_ID.get(look) if look else None
+                if lid in poses:
+                    ud = M._wv_pcmd(-poses[lid][1], min_rc=M.WV_MIN_UD_RC)
+            if status.startswith('abort'):
+                return self._abort('weave-slam: ' + status[7:])
+            if status == 'done':
+                return self._weave_done(now)
+            if now - getattr(self, '_ws_logt', 0) > 1.0:
+                self._ws_logt = now
+                e = ws.ekf
+                self.ev(f'WEAVE-SLAM {status} wp={ws.i + 1} pose=({e.pose[0]:+.2f},{e.pose[1]:+.2f},{math.degrees(e.pose[2]):+.0f}) '
+                        f'sig={e.sigma_xy():.2f} poles={[n for n in WS_POLES if e.known(n)]} rc=({lr},{fb},{ud},{yaw})')
             if tof is not None and 20 < tof < M.WV_MIN_HEIGHT_CM:
                 ud = max(ud, 0)
             return self._slew((lr, fb, ud, yaw))
 
-        def _plant_begin(self, now, chained=False):
-            ws = getattr(self, '_ws', None)
-            if chained and ws is not None:
-                # the old hand-off uses WV_MAP[13]; give it a pose shifted by (estimated plant - map plant) so it is relative to the REAL plant
-                mx, my = ws.ekf.lm('plant')
-                x, y, th = ws.ekf.pose
-                self._wv = M.WvEKF([x - mx + M.WV_MAP[13][0], y - my + M.WV_MAP[13][1], th], np.diag([0.05 ** 2] * 2 + [math.radians(5) ** 2]))
-                self.ev(f'WEAVE-SLAM -> plant: plant marker estimated at ({mx:.2f},{my:+.2f}) (map said {M.WV_MAP[13]})')
-                try:
-                    self._ws_f.close()
-                except Exception:
-                    pass
-                self._ws = None
-            return super()._plant_begin(now, chained)
+        def _weave_done(self, now):
+            """END of the weave (past green on the right). No plant here (another team member makes the plant part EKF).
+            HAND-OFF for the combined mission: replace the body of this function with the call to the plant code.
+            Hand-off data: self._ws.ekf.pose (x, y, theta in the weave frame = drone start pose) and the poles self._ws.ekf.lm(name)."""
+            e = self._ws.ekf
+            self.ev(f'WEAVE-SLAM DONE: pose=({e.pose[0]:+.2f},{e.pose[1]:+.2f},{math.degrees(e.pose[2]):+.0f}deg) sigma={e.sigma_xy():.2f} | '
+                    + ' '.join(f'{n}=({e.lm(n)[0]:.2f},{e.lm(n)[1]:+.2f})+-{e.lm_sigma(n):.2f}' for n in WS_POLES if e.known(n))
+                    + f' | updates ok/rejected={e.nupd}')
+            try:
+                self._ws_f.close()
+            except Exception:
+                pass
+            self.cmd.request_land('weave done (EKF-SLAM)')
+            return M.ZERO
 
         # ---------------- FINAL TOUR (wall EKF)
         def _pl_final_goto(self, name, now):
@@ -711,6 +787,52 @@ def build_app(M, opts):
     return AppEKF
 
 
+# ============================================================================ loop timer (finds the cause of "WATCHDOG: GUI stalled")
+def install_loop_timer(M, AppCls, limit=0.25):
+    """The Commander lands the drone when the main loop (app.step -> cv2.imshow -> cv2.waitKey) does not run for 3 s.
+    This times the three parts and the gap between loops and writes SLOW LOOP lines in the events log, so the log shows WHICH part froze."""
+    cv2 = M.cv2
+    _imshow, _waitkey = cv2.imshow, cv2.waitKey
+    last = {'end': None}
+
+    def log(msg):
+        try:
+            M.LOG.warning(msg)
+        except Exception:
+            print(msg)
+
+    def imshow(*a, **k):
+        t = time.monotonic()
+        r = _imshow(*a, **k)
+        d = time.monotonic() - t
+        if d > limit:
+            log(f'SLOW LOOP: cv2.imshow took {d:.2f} s (window moved / clicked / minimised?)')
+        return r
+
+    def waitkey(*a, **k):
+        t = time.monotonic()
+        r = _waitkey(*a, **k)
+        d = time.monotonic() - t
+        if d > limit:
+            log(f'SLOW LOOP: cv2.waitKey took {d:.2f} s (window dragged / resized, or Windows froze the window)')
+        last['end'] = time.monotonic()
+        return r
+
+    cv2.imshow, cv2.waitKey = imshow, waitkey
+
+    class Timed(AppCls):
+        def step(self, raw):
+            t = time.monotonic()
+            if last['end'] is not None and t - last['end'] > limit:
+                log(f'SLOW LOOP: {t - last["end"]:.2f} s between waitKey and the next step (Python blocked: OneDrive / antivirus / CPU)')
+            out = super().step(raw)
+            d = time.monotonic() - t
+            if d > limit:
+                log(f'SLOW LOOP: app.step took {d:.2f} s in phase {getattr(self, "phase", "?")} (detection / EKF / log writing)')
+            return out
+    return Timed
+
+
 # ============================================================================ 4) offline simulator (no drone)
 FX, HALF_W, HALF_H = 914.0, 480, 360
 HFOV, VFOV = math.atan(HALF_W / FX), math.atan(HALF_H / FX)        # ~27.7 deg / ~21.5 deg half angles
@@ -763,23 +885,26 @@ def sim_see(drone, mpos, normal, rng, max_view_deg=60):
     return (-l + n[0], -u + n[1], f + n[2])
 
 
+SIM_COURSE = {'purple': (0.75, 0.0), 'blue': (1.60, 0.0), 'green': (2.11, 0.0), 'plant': (3.90, -0.10)}   # simulator only: the TRUE course before shifts (= old WV_MAP)
+
+
 def sim_weave(shift, mode, seed=0, verbose=False):
     """Fly WP route around TRUE poles = prior + shift. mode 'slam' (this file) or 'fixed' (old: WvEKF + fixed map + fixed waypoints)."""
     rng = np.random.default_rng(seed)
-    true = {k: (v[0] + shift.get(k, (0, 0))[0], v[1] + shift.get(k, (0, 0))[1]) for k, v in WS_PRIOR.items()}
+    true = {k: (v[0] + shift.get(k, (0, 0))[0], v[1] + shift.get(k, (0, 0))[1]) for k, v in SIM_COURSE.items()}
     hz = {8: 0.95, 5: 1.50, 6: 1.45, 7: 1.45, 13: 1.40}
     lmk = {8: 'purple', 5: 'purple', 6: 'blue', 7: 'green', 13: 'plant'}
     # start as after W_CLIMB: centred 0.70 m in front of purple ID5 (the real purple pole), at ID5 height
     d = SimDrone(true['purple'][0] - 0.70, true['purple'][1], 1.50, 0.0, rng)
     # both modes start like the real chained weave: centred 0.70 m in front of ID5 -> EKF pose (0.05, 0, 0), purple prior at 0.75
-    est0 = [WS_PRIOR['purple'][0] - 0.70, 0.0, 0.0]
+    est0 = [SIM_COURSE['purple'][0] - 0.70, 0.0, 0.0]
     off = np.array([true['purple'][0] - 0.70, true['purple'][1]]) - np.array(est0[:2])     # EKF frame -> sim truth (only for scoring)
     if mode == 'slam':
         brain = WeaveBrain(est0, 0.0, log=(print if verbose else (lambda m: None)))
     old = None
     if mode == 'fixed':
         old = {'mu': np.array(est0, float), 'S': np.diag([0.05 ** 2, 0.05 ** 2, math.radians(5) ** 2])}
-        wv_map = {8: WS_PRIOR['purple'], 5: WS_PRIOR['purple'], 6: WS_PRIOR['blue'], 7: WS_PRIOR['green'], 13: WS_PRIOR['plant']}
+        wv_map = {8: SIM_COURSE['purple'], 5: SIM_COURSE['purple'], 6: SIM_COURSE['blue'], 7: SIM_COURSE['green'], 13: SIM_COURSE['plant']}   # the OLD fixed map
         old_wps = [(0.45, -0.40, 5), (1.10, -0.40, 6), (1.25, 0.40, 6), (1.85, 0.40, 7), (1.85, -0.40, 13), (2.45, -0.40, 13)]
         wi, stable = 0, 0
     dt, t, yaw_prev = 0.05, 0.0, None
@@ -832,7 +957,7 @@ def sim_weave(shift, mode, seed=0, verbose=False):
     ok_sides = side.get('purple') == 'R' and side.get('blue') == 'L' and side.get('green') == 'R'
     est_err = None
     if mode == 'slam':
-        est_err = {k: float(np.hypot(*(np.array(brain.ekf.lm(k)) + off - np.array(true[k])))) for k in ('purple', 'blue', 'green', 'plant')}
+        est_err = {k: float(np.hypot(*(np.array(brain.ekf.lm(k)) + off - np.array(true[k])))) for k in WS_POLES}
     return {'result': result, 'time': round(t, 1), 'min_dist': {k: round(v, 2) for k, v in min_d.items()}, 'sides': side,
             'sides_ok': ok_sides, 'pole_est_err': est_err}
 
@@ -1006,14 +1131,21 @@ def main():
     ap.add_argument('--sim-runs', type=int, default=10)
     ap.add_argument('--sim-verbose', action='store_true')
     opts, rest = ap.parse_known_args()
+    if not any(a == '--start-at' or a.startswith('--start-at=') for a in rest):
+        rest += ['--start-at', 'weave']            # default for this file (also for the VS Code Run button): weave test, not the whole mission
     if opts.sim:
         run_sim(opts.sim, opts.sim_runs, opts.sim_verbose)
         return
+    # run from the folder of THIS file, so tello_calibration.npz / the YAML / mission_all_5_v2.py are found
+    # even when VS Code starts Python from drone-competition/ (logs/ is then also created in DRONE_CHALLENGE/)
+    here = Path(__file__).resolve().parent
+    os.chdir(here)
+    sys.path.insert(0, str(here))
     try:
         M = importlib.import_module('mission_all_5_v2')
     except ModuleNotFoundError:
         sys.exit('weave_ekf.py: put it in the same folder as mission_all_5_v2.py')
-    M.App = build_app(M, opts)            # run_live / run_video create App(...) -> they now create the EKF version
+    M.App = install_loop_timer(M, build_app(M, opts))            # run_live / run_video create App(...) -> they now create the EKF version
     sys.argv = [sys.argv[0]] + rest
     print(f'weave_ekf: using mission_all_5_v2.py, weave={opts.weave_mode}, tour={opts.tour_mode}')
     M.main()

@@ -1,0 +1,33 @@
+23:41:57.502 PLANT TEST: place the drone 1.10 m from the plant centre, nose towards ID13. stop_R=1.10m corner_xy=±0.85m, hover 1.0 s, climb to tof 97 cm, stop after "lap", limit 180 s. SPACE = pause | P/L = land | E/K = EMERGENCY motor cut | Q = land and quit
+23:41:57.693 Battery: 68%
+23:41:59.601 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+23:42:00.961 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+23:42:01.542 takeoff confirmed
+23:42:01.595 TAKEOFF sent (single attempt, never retried)
+23:42:05.202 takeoff VERIFIED by telemetry: settled at alt=88cm (ack=None)
+23:42:05.229 FLYING: starting supervised height acquisition
+23:42:08.965 HEIGHT REACHED (tof=89cm). Press G to align.
+23:42:08.974 WALL TEST: looking for ID19 (hold ToF 116 cm, max 8 s)
+23:42:08.975 MISSION: -> P_TFIND
+23:42:10.380 WALL-EKF start (standalone), NO map: frame = drone pose now; ID19 added at (+0.81,+0.03,1.00); tour [19, 23, 19, 39, 19]
+23:42:10.381 MISSION: -> P_FEKF
+23:42:10.427 WALL-EKF fly -> ID19 pose=(+0.00,+0.00,0.90,+0deg) target=(+0.21,+0.03,1.00) sig=0.03 relsig_ID19=0.04 seen=[19] tof=96.0 rc=(-8,11,15,0)
+23:42:10.517 PLANT marker yaw ID19: +7.1 deg (n=3) bad=False
+23:42:11.236 WALL-EKF fly -> ID19 pose=(-0.00,-0.00,0.95,+1deg) target=(+0.21,-0.02,1.00) sig=0.05 relsig_ID19=0.04 seen=[19] tof=101.0 rc=(0,11,15,-4)
+23:42:11.319 PLANT marker yaw ID19: +3.6 deg (n=5) bad=False
+23:42:12.034 WALL-EKF fly -> ID19 pose=(+0.01,-0.02,1.01,+1deg) target=(+0.21,-0.02,1.00) sig=0.05 relsig_ID19=0.04 seen=[19] tof=108.0 rc=(0,10,0,-3)
+23:42:12.127 PLANT marker yaw ID19: +2.6 deg (n=5) bad=False
+23:42:12.878 WALL-EKF fly -> ID19 pose=(+0.06,-0.02,1.04,+2deg) target=(+0.21,-0.02,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=111.0 rc=(0,9,-3,-2)
+23:42:12.965 PLANT marker yaw ID19: +2.2 deg (n=5) bad=False
+23:42:13.692 WALL-EKF fly -> ID19 pose=(+0.11,-0.04,1.04,+3deg) target=(+0.21,-0.02,1.01) sig=0.05 relsig_ID19=0.04 seen=[19] tof=111.0 rc=(-1,9,-15,-1)
+23:42:13.783 PLANT marker yaw ID19: +1.8 deg (n=5) bad=False
+23:42:14.390 WALL-EKF leg 1/5 ID19 done: pose=(+0.16,-0.03,1.02) th=+3.4 alpha=+4.6 sigma=0.05 | ID19=(+0.81,+0.03,1.01)
+23:42:14.437 WALL-EKF searching ID23 (not in the EKF yet)
+23:42:14.531 Shutting down while FLYING: requesting landing first
+23:42:14.570 LANDING: shutdown
+23:42:14.871 stale/unexpected response drained before land#1: 'ok'
+23:42:14.871 LAND sent (attempt 1/3) alt0=108.0
+23:42:15.884 descent observed in telemetry
+23:42:18.011 land-phase response: 'ok'
+23:42:18.315 LANDED (telemetry: on ground). Verify physically.
+23:42:18.374 Final commander state: LANDED. Logs in logs

@@ -1,0 +1,5 @@
+22:32:59.546 PLANT TEST: place the drone 1.10 m from the plant centre, nose towards ID13. stop_R=1.10m corner_xy=±0.85m, hover 1.0 s, climb to tof 97 cm, stop after "lap", limit 180 s. SPACE = pause | P/L = land | E/K = EMERGENCY motor cut | Q = land and quit
+22:32:59.744 Battery: 77%
+22:33:01.639 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+22:33:03.660 quit requested
+22:33:03.749 Final commander state: GROUNDED. Logs in logs

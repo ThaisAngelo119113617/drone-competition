@@ -1,0 +1,270 @@
+00:40:23.378 Battery: 100%
+00:40:25.411 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+00:40:28.163 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+00:40:28.721 takeoff confirmed
+00:40:28.722 TAKEOFF sent (single attempt, never retried)
+00:40:33.141 takeoff VERIFIED by telemetry: settled at alt=90cm (ack=None)
+00:40:33.170 FLYING: starting supervised height acquisition
+00:40:34.436 centre source: NO_MARKERS -> ID0_ONLY
+00:40:37.054 centre source: ID0_ONLY -> GUIDE
+00:40:39.152 guide vs pair centre: dx=+9.5 dy=-29.6 dz=+125.8 cm
+00:40:39.154 centre source: GUIDE -> MULTI
+00:40:39.801 EKF shadow initialised: x=-1.00 y=+0.09 z=1.18 psi=-0.1deg
+00:40:41.172 guide vs pair centre: dx=+7.9 dy=-28.0 dz=+128.0 cm
+00:40:41.288 HEIGHT REACHED (tof=123cm). Press G to align.
+00:40:41.289 MISSION: -> ALIGN
+00:40:41.346 AUTO ALIGN ON - lateral/vertical only
+00:40:43.172 guide vs pair centre: dx=+7.6 dy=-28.4 dz=+129.0 cm
+00:40:45.224 guide vs pair centre: dx=+7.2 dy=-28.4 dz=+128.9 cm
+00:40:45.720 ALIGNED within 5 cm for 1 s (x=+0.005 y=-0.010)
+00:40:46.682 MISSION: automatic CROSS, forward 150 cm
+00:40:46.719 CROSSING: forward 150 (single attempt)
+00:40:46.734 MISSION: -> CROSS
+00:40:47.031 stale/unexpected response drained before forward: 'ok'
+00:40:47.244 guide vs pair centre: dx=+6.8 dy=-27.4 dz=+123.2 cm
+00:40:48.287 centre source: MULTI -> GUIDE
+00:40:49.968 forward response: 'ok'
+00:40:49.969 forward 150 done (ok): hovering, mission continues
+00:40:50.594 FLYING: starting supervised height acquisition
+00:40:50.608 MISSION: -> APPROACH
+00:40:50.609 MISSION: CROSS done -> APPROACH ID3
+00:40:50.650 MISSION: -> DONE
+00:40:50.651 MISSION: ID3 at 0.81 m reached -> hover
+00:40:51.647 HEIGHT REACHED (tof=127cm). Press G to align.
+00:40:51.687 HANDOFF hoop -> slalom (EKF x=+0.46 y=+0.17 psi=+6.9), ID3 f=0.86 m
+00:40:51.689 MISSION: -> ALIGN3
+00:40:57.371 MISSION: -> UP
+00:41:13.327 MISSION: at 2.13 m, ID17 2.23 m ahead, frame-to-pole gap 1.34 m (learned); stop target ID17 at 0.89 m
+00:41:13.329 MISSION: -> OVER
+00:41:24.634 MISSION: ID17 at 0.93 m -> over the bar, stop
+00:41:24.636 MISSION: -> DESCEND
+00:41:40.974 MISSION: gap height reached (tof 160 cm, ey=-0.01 m)
+00:41:40.977 MISSION: -> BACK
+00:41:50.270 MISSION: back pass done, frame 0.40 m ahead (markers), speed 0.21 m/s, z=1.75, tof 187.0
+00:41:50.786 MISSION: -> FIND3
+00:41:52.336 MISSION: ID2 re-acquired: 0.60 m ahead, x=+0.24 m, height from marker 2.14 m (tof 217)
+00:41:52.338 MISSION: -> DOWN2
+00:42:01.786 MISSION: aligned with ID3 before the descent (x=+0.03 m, yaw err=-3.7 deg)
+00:42:19.285 MISSION: low gap height reached (H=0.97 m, frame 1.06 m ahead, x=-0.06 m)
+00:42:19.287 MISSION: -> CROSS2
+00:42:40.228 MISSION: 0.48 m beyond the frame (ID8 0.80 m ahead, frame-to-ID8 gap 1.28 m)
+00:42:40.231 MISSION: -> APPR8
+00:42:49.326 MISSION: ID8 at 0.69 m, x=+0.02 m -> hover
+00:42:49.330 MISSION: -> END
+00:42:49.660 WEAVE start (chained after the slalom): local x=+0.13 y=-0.30 (world +1.96, -0.17); EKF-SLAM, NO map: every pole enters the EKF when first seen; 6 waypoints relative to the estimated poles
+00:42:49.662 MISSION: -> W_CLIMB
+00:42:49.701 WEAVE SEEN ID8 (purple bottom) at 0.69 m, t=0.0 s, phase=W_CLIMB
+00:42:49.704 WEAVE-SLAM new landmark purple (ID8) at (0.82,-0.34)
+00:42:51.940 WEAVE SEEN ID6 (blue) at 1.41 m, t=2.3 s, phase=W_CLIMB
+00:42:51.944 WEAVE-SLAM new landmark blue (ID6) at (1.51,-0.46)
+00:42:56.124 WEAVE SEEN ID5 (purple top) at 0.60 m, t=6.5 s, phase=W_CLIMB
+00:43:01.058 WEAVE: centred on ID5 -> waypoints
+00:43:01.060 MISSION: -> W_WP
+00:43:01.104 WEAVE-SLAM fly wp=1 pose=(+0.14,-0.33,-1) sig=0.13 poles=['purple', 'blue'] rc=(15,15,1,0)
+00:43:02.121 WEAVE-SLAM fly wp=1 pose=(+0.16,-0.36,-2) sig=0.13 poles=['purple', 'blue'] rc=(15,15,1,-3)
+00:43:03.123 WEAVE SEEN ID13 (plant) at 3.70 m, t=13.5 s, phase=W_WP
+00:43:03.182 WEAVE-SLAM fly wp=1 pose=(+0.28,-0.52,+3) sig=0.09 poles=['purple', 'blue'] rc=(12,11,15,-14)
+00:43:04.203 WEAVE-SLAM fly wp=1 pose=(+0.35,-0.58,+11) sig=0.09 poles=['purple', 'blue'] rc=(9,8,0,-14)
+00:43:05.234 WEAVE-SLAM fly wp=1 pose=(+0.34,-0.57,+16) sig=0.09 poles=['purple', 'blue'] rc=(11,8,0,-8)
+00:43:06.253 WEAVE-SLAM fly wp=1 pose=(+0.39,-0.66,+20) sig=0.10 poles=['purple', 'blue'] rc=(0,0,0,-15)
+00:43:07.267 WEAVE-SLAM fly wp=1 pose=(+0.42,-0.68,+26) sig=0.10 poles=['purple', 'blue'] rc=(9,8,1,-12)
+00:43:07.541 WEAVE SEEN ID7 (green) at 1.84 m, t=17.9 s, phase=W_WP
+00:43:07.543 WEAVE-SLAM new landmark green (ID7) at (2.27,-0.62)
+00:43:07.729 WEAVE-SLAM WP 1/6 reached at (+0.44,-0.71) target (+0.45,-0.71) sigma=0.10 | purple=(0.82,-0.37) blue=(1.60,-0.55) green=(2.26,-0.62)
+00:43:08.291 WEAVE-SLAM fly wp=2 pose=(+0.45,-0.73,+30) sig=0.10 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+00:43:09.319 WEAVE-SLAM fly wp=2 pose=(+0.46,-0.73,+24) sig=0.10 poles=['purple', 'blue', 'green'] rc=(0,0,15,16)
+00:43:10.347 WEAVE-SLAM fly wp=2 pose=(+0.47,-0.77,+16) sig=0.11 poles=['purple', 'blue', 'green'] rc=(11,15,0,6)
+00:43:11.374 WEAVE-SLAM fly wp=2 pose=(+0.61,-0.85,+15) sig=0.11 poles=['purple', 'blue', 'green'] rc=(8,15,0,0)
+00:43:12.406 WEAVE-SLAM fly wp=2 pose=(+0.73,-0.86,+14) sig=0.11 poles=['purple', 'blue', 'green'] rc=(8,15,-1,-3)
+00:43:13.260 WEAVE-SLAM new landmark id13 (ID13) at (3.83,-0.97)
+00:43:13.401 WEAVE-SLAM fly wp=2 pose=(+0.90,-0.85,+13) sig=0.12 poles=['purple', 'blue', 'green'] rc=(1,9,0,-7)
+00:43:14.248 WEAVE-SLAM WP 2/6 reached at (+1.00,-0.87) target (+1.08,-0.84) sigma=0.11 | purple=(0.81,-0.38) blue=(1.60,-0.58) green=(2.25,-0.68)
+00:43:14.433 WEAVE-SLAM fly wp=3 pose=(+1.01,-0.87,+12) sig=0.11 poles=['purple', 'blue', 'green'] rc=(-15,15,0,-13)
+00:43:15.460 WEAVE-SLAM fly wp=3 pose=(+1.07,-0.79,+15) sig=0.11 poles=['purple', 'blue', 'green'] rc=(-15,15,-15,-6)
+00:43:16.482 WEAVE-SLAM fly wp=3 pose=(+1.18,-0.63,+14) sig=0.11 poles=['purple', 'blue', 'green'] rc=(-15,15,-1,7)
+00:43:17.502 WEAVE-SLAM fly wp=3 pose=(+1.29,-0.47,+9) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+00:43:18.530 WEAVE-SLAM fly wp=3 pose=(+1.29,-0.47,+1) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+00:43:19.560 WEAVE-SLAM fly wp=3 pose=(+1.29,-0.46,-5) sig=0.19 poles=['purple', 'blue', 'green'] rc=(0,0,0,16)
+00:43:20.580 WEAVE-SLAM fly wp=3 pose=(+1.29,-0.46,-10) sig=0.22 poles=['purple', 'blue', 'green'] rc=(-15,-8,0,12)
+00:43:21.615 WEAVE-SLAM fly wp=3 pose=(+1.34,-0.39,-14) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+00:43:22.662 WEAVE-SLAM fly wp=3 pose=(+1.37,-0.45,-19) sig=0.13 poles=['purple', 'blue', 'green'] rc=(-15,-8,0,11)
+00:43:23.690 WEAVE-SLAM fly wp=3 pose=(+1.34,-0.40,-22) sig=0.13 poles=['purple', 'blue', 'green'] rc=(-15,-8,0,13)
+00:43:24.707 WEAVE-SLAM fly wp=3 pose=(+1.39,-0.30,-28) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+00:43:25.731 WEAVE-SLAM fly wp=3 pose=(+1.38,-0.36,-35) sig=0.13 poles=['purple', 'blue', 'green'] rc=(-11,-8,0,10)
+00:43:26.770 WEAVE-SLAM fly wp=3 pose=(+1.41,-0.30,-40) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,16)
+00:43:27.782 WEAVE-SLAM fly wp=3 pose=(+1.48,-0.22,-50) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,19)
+00:43:28.826 WEAVE-SLAM fly wp=3 pose=(+1.52,-0.20,-58) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,-1,19)
+00:43:29.847 WEAVE-SLAM fly wp=3 pose=(+1.51,-0.22,-64) sig=0.13 poles=['purple', 'blue', 'green'] rc=(8,-9,0,10)
+00:43:30.888 WEAVE-SLAM fly wp=3 pose=(+1.45,-0.21,-67) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,-9,-1,0)
+00:43:31.867 WEAVE-SLAM WP 3/6 reached at (+1.41,-0.16) target (+1.38,-0.07) sigma=0.13 | purple=(0.82,-0.37) blue=(1.61,-0.56) green=(2.26,-0.65)
+00:43:31.913 WEAVE-SLAM fly wp=4 pose=(+1.40,-0.16,-67) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,-20)
+00:43:32.940 WEAVE-SLAM fly wp=4 pose=(+1.37,-0.13,-64) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,-20)
+00:43:33.989 WEAVE-SLAM fly wp=4 pose=(+1.36,-0.15,-60) sig=0.13 poles=['purple', 'blue', 'green'] rc=(0,0,0,-20)
+00:43:34.987 WEAVE-SLAM fly wp=4 pose=(+1.38,-0.14,-54) sig=0.14 poles=['purple', 'blue', 'green'] rc=(0,0,0,-20)
+00:43:36.028 WEAVE-SLAM fly wp=4 pose=(+1.43,-0.13,-53) sig=0.12 poles=['purple', 'blue', 'green'] rc=(0,0,15,-20)
+00:43:37.057 WEAVE-SLAM fly wp=4 pose=(+1.38,-0.11,-40) sig=0.12 poles=['purple', 'blue', 'green'] rc=(-15,15,15,-11)
+00:43:38.077 WEAVE-SLAM fly wp=4 pose=(+1.50,-0.13,-34) sig=0.13 poles=['purple', 'blue', 'green'] rc=(-11,15,15,-1)
+00:43:39.104 WEAVE-SLAM fly wp=4 pose=(+1.69,-0.11,-33) sig=0.14 poles=['purple', 'blue', 'green'] rc=(-8,14,0,7)
+00:43:40.128 WEAVE-SLAM fly wp=4 pose=(+1.78,-0.10,-34) sig=0.14 poles=['purple', 'blue', 'green'] rc=(-8,11,1,11)
+00:43:41.167 WEAVE-SLAM fly wp=4 pose=(+1.87,-0.11,-38) sig=0.15 poles=['purple', 'blue', 'green'] rc=(-1,9,0,13)
+00:43:42.212 WEAVE-SLAM fly wp=4 pose=(+1.92,-0.13,-43) sig=0.15 poles=['purple', 'blue', 'green'] rc=(-1,9,0,11)
+00:43:42.445 WEAVE-SLAM WP 4/6 reached at (+1.93,-0.14) target (+2.01,-0.18) sigma=0.15 | purple=(0.82,-0.36) blue=(1.61,-0.54) green=(2.27,-0.61)
+00:43:43.249 WEAVE-SLAM fly wp=5 pose=(+1.95,-0.18,-44) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,-16,-20)
+00:43:44.279 WEAVE-SLAM fly wp=5 pose=(+1.94,-0.17,-40) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,-15,-19)
+00:43:45.289 WEAVE-SLAM fly wp=5 pose=(+1.96,-0.18,-36) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,-15,-15)
+00:43:46.318 WEAVE-SLAM fly wp=5 pose=(+1.98,-0.22,-32) sig=0.15 poles=['purple', 'blue', 'green'] rc=(15,15,-15,-12)
+00:43:47.333 WEAVE-SLAM fly wp=5 pose=(+2.02,-0.39,-27) sig=0.15 poles=['purple', 'blue', 'green'] rc=(15,8,-15,-11)
+00:43:48.376 WEAVE-SLAM fly wp=5 pose=(+2.03,-0.54,-22) sig=0.16 poles=['purple', 'blue', 'green'] rc=(15,-8,0,-11)
+00:43:49.415 WEAVE-SLAM fly wp=5 pose=(+2.00,-0.65,-19) sig=0.17 poles=['purple', 'blue', 'green'] rc=(15,-8,-15,-11)
+00:43:50.454 WEAVE-SLAM fly wp=5 pose=(+1.93,-0.75,-16) sig=0.18 poles=['purple', 'blue', 'green'] rc=(11,0,-15,-10)
+00:43:51.497 WEAVE-SLAM fly wp=5 pose=(+1.88,-0.83,-11) sig=0.20 poles=['purple', 'blue', 'green'] rc=(9,1,-15,-8)
+00:43:52.547 WEAVE-SLAM fly wp=5 pose=(+1.91,-0.86,-8) sig=0.21 poles=['purple', 'blue', 'green'] rc=(9,-1,-15,-6)
+00:43:53.494 WEAVE-SLAM WP 5/6 reached at (+1.91,-0.89) target (+1.87,-0.98) sigma=0.22 | purple=(0.82,-0.36) blue=(1.61,-0.54) green=(2.27,-0.62)
+00:43:53.583 WEAVE-SLAM fly wp=6 pose=(+1.92,-0.89,-6) sig=0.22 poles=['purple', 'blue', 'green'] rc=(8,15,0,-5)
+00:43:54.599 WEAVE-SLAM fly wp=6 pose=(+1.98,-0.94,-5) sig=0.23 poles=['purple', 'blue', 'green'] rc=(8,15,0,-5)
+00:43:55.624 WEAVE-SLAM fly wp=6 pose=(+2.09,-1.01,-4) sig=0.23 poles=['purple', 'blue', 'green'] rc=(1,15,0,-6)
+00:43:56.671 WEAVE-SLAM fly wp=6 pose=(+2.22,-1.05,-2) sig=0.24 poles=['purple', 'blue', 'green'] rc=(-8,15,-15,-6)
+00:43:57.707 WEAVE-SLAM fly wp=6 pose=(+2.37,-0.98,-1) sig=0.24 poles=['purple', 'blue', 'green'] rc=(8,12,0,-3)
+00:43:58.740 WEAVE-SLAM fly wp=6 pose=(+2.46,-0.98,-2) sig=0.24 poles=['purple', 'blue', 'green'] rc=(8,9,0,-4)
+00:43:59.766 WEAVE-SLAM fly wp=6 pose=(+2.49,-1.00,-3) sig=0.25 poles=['purple', 'blue', 'green'] rc=(1,9,0,-6)
+00:44:00.382 WEAVE-SLAM WP 6/6 reached at (+2.52,-1.02) target (+2.61,-1.02) sigma=0.25 | purple=(0.82,-0.36) blue=(1.61,-0.54) green=(2.27,-0.62)
+00:44:00.438 WEAVE-SLAM DONE: pose=(+2.52,-1.02) sigma=0.25 | purple=(0.82,-0.36) blue=(1.61,-0.54) green=(2.27,-0.62) | updates ok/rejected={'green': [560, 0], 'purple': [349, 0], 'blue': [472, 0], 'id13': [643, 0]}
+00:44:00.441 MISSION: -> W_PLANT
+00:44:12.489 WEAVE: in front of the plant, EKF local=(+3.24, -0.86)
+00:44:12.493 MISSION: -> W_HOLD
+00:44:13.523 WEAVE complete (ID8=OK, ID5=OK, ID6=OK, ID7=OK, ID13=OK) -> plant lap
+00:44:13.525 PLANT start (chained after the weave): EKF at (-0.85,+0.00) from the centre, nose +X; stop_R=1.10m corner_xy=±0.85m, hover 1.0 s, 12 route points, stop after "18", flight limit 540 s
+00:44:13.525 MISSION: -> P_STOP
+00:44:13.569 WEAVE SEEN ID13 (plant) at 0.62 m, t=0.0 s, phase=P_STOP
+00:44:13.573 WEAVE SEEN ID18 (aux (right of 19)) at 2.23 m, t=0.0 s, phase=P_STOP
+00:44:13.575 PLANT ALIGN ID13: x=+0.013m z=0.61m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.05 y=+0.116m (not gated) tof=99.0cm stable=1/12 hold=False rc=(0,0,0,0)
+00:44:13.575 PLANT P_STOP pt=1/12 EKF=(-0.86,-0.06) th=+7 r=0.86 sig=0.05 seen=[13, 18] rc=(0,0,0,0)
+00:44:14.090 PLANT stop align: visually centred ID13 at z=0.60m x=+0.013m (visual_y=+0.110m diagnostic only), tof=98.0cm; hovering 1.0 s
+00:44:14.179 PLANT ALIGN ID13: x=+0.012m z=0.61m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.03 y=+0.110m (not gated) tof=98.0cm stable=12/12 hold=True rc=(0,0,0,0)
+00:44:14.789 PLANT ALIGN ID13: x=+0.012m z=0.62m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.03 y=+0.111m (not gated) tof=98.0cm stable=12/12 hold=True rc=(0,0,0,0)
+00:44:15.118 PLANT stop align (ID13) done: EKF=(-0.88,-0.08) th=+9 sigma=0.03
+00:44:15.120 MISSION: -> P_WP
+00:44:15.161 PLANT P_WP pt=2/12 EKF=(-0.88,-0.08) th=+9 r=0.88 sig=0.03 seen=[13, 18] rc=(-15,3,0,8)
+00:44:16.665 PLANT P_WP pt=2/12 EKF=(-0.93,+0.00) th=+8 r=0.93 sig=0.03 seen=[13, 18, 23] rc=(-15,3,0,8)
+00:44:18.192 PLANT P_WP pt=2/12 EKF=(-0.93,+0.12) th=+1 r=0.94 sig=0.03 seen=[13, 23] rc=(-15,2,0,8)
+00:44:18.521 WEAVE SEEN ID19 (final) at 2.23 m, t=5.0 s, phase=P_WP
+00:44:19.722 PLANT P_WP pt=2/12 EKF=(-0.91,+0.29) th=-6 r=0.96 sig=0.03 seen=[13, 19, 23] rc=(-15,0,0,11)
+00:44:21.245 PLANT P_WP pt=2/12 EKF=(-0.87,+0.43) th=-12 r=0.97 sig=0.03 seen=[9, 13, 19, 23] rc=(-15,-2,0,13)
+00:44:21.356 WEAVE SEEN ID9 (plant left) at 0.77 m, t=7.8 s, phase=P_WP
+00:44:22.757 PLANT P_WP pt=2/12 EKF=(-0.79,+0.57) th=-20 r=0.97 sig=0.03 seen=[9, 18, 19, 23] rc=(0,0,0,15)
+00:44:24.269 PLANT P_WP pt=2/12 EKF=(-0.77,+0.65) th=-26 r=1.01 sig=0.03 seen=[9, 13, 18, 19, 23] rc=(-10,-11,0,14)
+00:44:25.703 PLANT reached point 2/12 (C13_09): EKF=(-0.82,+0.78) th=-34 sigma=0.03
+00:44:25.706 MISSION: -> P_CORNER
+00:44:25.799 PLANT P_CORNER pt=2/12 EKF=(-0.82,+0.79) th=-34 r=1.14 sig=0.03 seen=[9, 13, 18, 19, 23] rc=(0,0,-8,9)
+00:44:27.342 PLANT P_CORNER pt=2/12 EKF=(-0.82,+0.82) th=-39 r=1.16 sig=0.03 seen=[9, 13, 18, 19] rc=(0,0,0,8)
+00:44:27.455 PLANT corner C13_09 confirmed: accepted_fixes=[13, 9] yawerr=5.1 deg sigma=0.03m
+00:44:27.456 MISSION: -> P_WP
+00:44:28.885 PLANT P_WP pt=3/12 EKF=(-0.75,+0.86) th=-44 r=1.14 sig=0.03 seen=[9, 13, 18, 19] rc=(-14,4,0,8)
+00:44:30.421 PLANT P_WP pt=3/12 EKF=(-0.63,+0.94) th=-48 r=1.13 sig=0.03 seen=[9, 13, 18, 19] rc=(-14,4,0,8)
+00:44:31.363 PLANT via V13_09 passed: EKF=(-0.54,+1.01) dist=0.15m; next waypoint
+00:44:31.949 PLANT P_WP pt=4/12 EKF=(-0.52,+1.04) th=-54 r=1.16 sig=0.03 seen=[9, 13, 18, 19] rc=(-10,11,8,8)
+00:44:33.471 PLANT P_WP pt=4/12 EKF=(-0.35,+1.03) th=-59 r=1.09 sig=0.03 seen=[9, 18] rc=(0,0,0,8)
+00:44:34.985 PLANT P_WP pt=4/12 EKF=(-0.32,+1.02) th=-66 r=1.07 sig=0.03 seen=[9, 18] rc=(-12,9,8,8)
+00:44:36.490 PLANT P_WP pt=4/12 EKF=(-0.19,+0.95) th=-70 r=0.96 sig=0.03 seen=[9] rc=(-14,5,8,8)
+00:44:38.022 PLANT P_WP pt=4/12 EKF=(-0.13,+0.94) th=-72 r=0.95 sig=0.03 seen=[9] rc=(0,0,0,8)
+00:44:39.552 PLANT P_WP pt=4/12 EKF=(-0.14,+0.94) th=-75 r=0.95 sig=0.04 seen=[9] rc=(-15,3,0,8)
+00:44:40.354 PLANT reached point 4/12 (09): EKF=(-0.09,+0.95) th=-77 sigma=0.05
+00:44:40.356 MISSION: -> P_STOP
+00:44:40.391 PLANT ALIGN ID9: x=+0.204m z=0.72m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.05 y=+0.089m (not gated) tof=98.0cm stable=0/12 hold=False rc=(0,0,0,8)
+00:44:41.004 PLANT ALIGN ID9: x=+0.228m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.05 y=+0.098m (not gated) tof=99.0cm stable=0/12 hold=False rc=(0,0,0,9)
+00:44:41.095 PLANT P_STOP pt=4/12 EKF=(-0.05,+0.95) th=-78 r=0.95 sig=0.05 seen=[9] rc=(0,0,0,9)
+00:44:41.613 PLANT ALIGN ID9: x=+0.197m z=0.70m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.05 y=+0.063m (not gated) tof=95.0cm stable=0/12 hold=False rc=(0,0,0,8)
+00:44:42.231 PLANT ALIGN ID9: x=+0.169m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.05 y=+0.060m (not gated) tof=95.0cm stable=0/12 hold=False rc=(0,0,0,8)
+00:44:42.609 PLANT P_STOP pt=4/12 EKF=(-0.06,+0.92) th=-82 r=0.93 sig=0.05 seen=[9] rc=(0,0,0,8)
+00:44:42.838 PLANT ALIGN ID9: x=+0.161m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.05 y=+0.072m (not gated) tof=96.0cm stable=0/12 hold=False rc=(0,0,0,8)
+00:44:43.436 PLANT ALIGN ID9: x=+0.150m z=0.72m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=+0.043m (not gated) tof=93.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:44.082 PLANT ALIGN ID9: x=+0.139m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=-0.000m (not gated) tof=88.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:44.142 PLANT P_STOP pt=4/12 EKF=(-0.05,+0.91) th=-84 r=0.91 sig=0.06 seen=[9] rc=(0,0,8,8)
+00:44:44.699 PLANT ALIGN ID9: x=+0.144m z=0.70m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=-0.017m (not gated) tof=87.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:45.309 PLANT ALIGN ID9: x=+0.143m z=0.69m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=-0.019m (not gated) tof=87.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:45.662 PLANT P_STOP pt=4/12 EKF=(-0.05,+0.88) th=-85 r=0.88 sig=0.06 seen=[9] rc=(0,0,15,8)
+00:44:45.942 PLANT ALIGN ID9: x=+0.114m z=0.70m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=-0.028m (not gated) tof=86.0cm stable=0/12 hold=False rc=(0,0,15,8)
+00:44:46.555 PLANT ALIGN ID9: x=+0.090m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=+0.005m (not gated) tof=88.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:47.153 PLANT ALIGN ID9: x=+0.078m z=0.71m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.06 y=+0.013m (not gated) tof=90.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:47.201 PLANT P_STOP pt=4/12 EKF=(-0.06,+0.90) th=-89 r=0.90 sig=0.06 seen=[9] rc=(0,0,8,8)
+00:44:47.792 PLANT ALIGN ID9: x=+0.063m z=0.70m target=0.76m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.07 y=-0.012m (not gated) tof=87.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:44:48.402 PLANT stop 09: visually centred ID9 at z=0.70m x=+0.032m (visual_y=-0.011m diagnostic only), tof=88.0cm; hovering 1.0 s
+00:44:48.403 PLANT ALIGN ID9: x=+0.032m z=0.70m target=0.76m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.07 y=-0.011m (not gated) tof=88.0cm stable=12/12 hold=True rc=(0,0,8,0)
+00:44:48.727 PLANT P_STOP pt=4/12 EKF=(-0.08,+0.89) th=-92 r=0.90 sig=0.07 seen=[9] rc=(0,0,8,0)
+00:44:49.015 PLANT ALIGN ID9: x=+0.021m z=0.71m target=0.76m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.07 y=+0.000m (not gated) tof=88.0cm stable=12/12 hold=True rc=(0,0,8,0)
+00:44:49.432 PLANT stop 09 (ID9) done: EKF=(-0.07,+0.89) th=-92 sigma=0.07
+00:44:49.436 MISSION: -> P_WP
+00:44:50.234 PLANT P_WP pt=5/12 EKF=(-0.08,+0.90) th=-90 r=0.90 sig=0.07 seen=[9] rc=(-15,1,8,-8)
+00:44:51.771 PLANT P_WP pt=5/12 EKF=(+0.09,+0.87) th=-89 r=0.88 sig=0.07 seen=[9] rc=(-15,1,8,8)
+00:44:53.281 PLANT P_WP pt=5/12 EKF=(+0.30,+0.87) th=-95 r=0.92 sig=0.12 seen=[] rc=(-15,-1,8,14)
+00:44:53.932 WEAVE SEEN ID11 (plant back) at 0.80 m, t=40.4 s, phase=P_WP
+00:44:54.824 PLANT P_WP pt=5/12 EKF=(+0.53,+0.76) th=-103 r=0.92 sig=0.09 seen=[11] rc=(0,0,0,20)
+00:44:56.363 PLANT P_WP pt=5/12 EKF=(+0.52,+0.79) th=-112 r=0.95 sig=0.09 seen=[9, 11] rc=(-13,-8,-9,11)
+00:44:57.869 PLANT P_WP pt=5/12 EKF=(+0.66,+0.70) th=-118 r=0.96 sig=0.09 seen=[9, 11] rc=(0,0,0,15)
+00:44:59.416 PLANT P_WP pt=5/12 EKF=(+0.75,+0.74) th=-124 r=1.06 sig=0.10 seen=[9, 11] rc=(-2,-15,8,11)
+00:44:59.857 PLANT reached point 5/12 (C09_11): EKF=(+0.80,+0.79) th=-125 sigma=0.11
+00:44:59.859 MISSION: -> P_CORNER
+00:45:00.918 PLANT P_CORNER pt=5/12 EKF=(+0.84,+0.87) th=-127 r=1.21 sig=0.12 seen=[9, 11] rc=(0,0,0,8)
+00:45:01.616 PLANT corner C09_11 confirmed: accepted_fixes=[11] yawerr=6.6 deg sigma=0.13m
+00:45:01.617 MISSION: -> P_WP
+00:45:02.444 PLANT P_WP pt=6/12 EKF=(+0.82,+0.86) th=-130 r=1.19 sig=0.13 seen=[9, 11] rc=(-12,9,0,8)
+00:45:03.949 PLANT P_WP pt=6/12 EKF=(+0.83,+0.74) th=-132 r=1.11 sig=0.12 seen=[9, 11] rc=(-13,8,8,8)
+00:45:05.466 PLANT P_WP pt=6/12 EKF=(+0.88,+0.57) th=-136 r=1.05 sig=0.11 seen=[11] rc=(-13,7,8,11)
+00:45:05.670 PLANT via V09_11 passed: EKF=(+0.89,+0.54) dist=0.15m; next waypoint
+00:45:07.008 PLANT P_WP pt=7/12 EKF=(+0.93,+0.39) th=-142 r=1.01 sig=0.11 seen=[11] rc=(0,0,0,8)
+00:45:08.530 PLANT P_WP pt=7/12 EKF=(+0.94,+0.35) th=-145 r=1.01 sig=0.11 seen=[11] rc=(-12,8,0,8)
+00:45:10.060 PLANT P_WP pt=7/12 EKF=(+0.98,+0.34) th=-148 r=1.04 sig=0.11 seen=[11] rc=(-12,9,8,8)
+00:45:11.592 PLANT P_WP pt=7/12 EKF=(+1.01,+0.23) th=-151 r=1.03 sig=0.11 seen=[11] rc=(0,0,-8,8)
+00:45:13.112 PLANT P_WP pt=7/12 EKF=(+1.00,+0.23) th=-155 r=1.02 sig=0.11 seen=[11] rc=(-12,9,8,8)
+00:45:14.619 PLANT P_WP pt=7/12 EKF=(+1.02,+0.18) th=-160 r=1.03 sig=0.12 seen=[11] rc=(-11,10,0,8)
+00:45:15.923 PLANT reached point 7/12 (11): EKF=(+1.00,+0.07) th=-164 sigma=0.11
+00:45:15.926 MISSION: -> P_STOP
+00:45:15.969 PLANT ALIGN ID11: x=+0.142m z=0.74m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.11 y=+0.019m (not gated) tof=93.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:45:16.125 PLANT P_STOP pt=7/12 EKF=(+0.99,+0.06) th=-165 r=1.00 sig=0.11 seen=[11] rc=(0,0,8,8)
+00:45:16.607 PLANT ALIGN ID11: x=+0.150m z=0.71m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.11 y=+0.001m (not gated) tof=91.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:45:17.252 PLANT ALIGN ID11: x=+0.120m z=0.72m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.11 y=-0.041m (not gated) tof=87.0cm stable=0/12 hold=False rc=(0,0,8,8)
+00:45:17.667 PLANT P_STOP pt=7/12 EKF=(+0.96,+0.03) th=-170 r=0.96 sig=0.11 seen=[11] rc=(0,0,17,8)
+00:45:17.847 PLANT ALIGN ID11: x=+0.080m z=0.72m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.11 y=-0.060m (not gated) tof=85.0cm stable=0/12 hold=False rc=(0,0,17,8)
+00:45:18.481 PLANT ALIGN ID11: x=+0.042m z=0.73m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.11 y=-0.008m (not gated) tof=90.0cm stable=6/12 hold=False rc=(0,0,8,0)
+00:45:18.768 PLANT stop 11: visually centred ID11 at z=0.73m x=+0.026m (visual_y=+0.030m diagnostic only), tof=92.0cm; hovering 1.0 s
+00:45:19.098 PLANT ALIGN ID11: x=+0.021m z=0.74m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.11 y=+0.052m (not gated) tof=96.0cm stable=12/12 hold=True rc=(0,0,0,0)
+00:45:19.192 PLANT P_STOP pt=7/12 EKF=(+0.99,+0.06) th=-174 r=0.99 sig=0.11 seen=[11] rc=(0,0,0,0)
+00:45:19.709 PLANT ALIGN ID11: x=+0.022m z=0.74m target=0.85m x_ok=True range_ok=True pos_ok=True yaw_ok=True view_ok=True fix_ok=True sigma=0.12 y=+0.055m (not gated) tof=98.0cm stable=12/12 hold=True rc=(0,0,0,0)
+00:45:19.801 PLANT stop 11 (ID11) done: EKF=(+0.99,+0.06) th=-174 sigma=0.12
+00:45:19.803 MISSION: -> P_WP
+00:45:20.735 PLANT P_WP pt=8/12 EKF=(+0.95,+0.03) th=-175 r=0.95 sig=0.11 seen=[11] rc=(-14,6,8,8)
+00:45:21.990 WEAVE SEEN ID16 (plant right) at 0.78 m, t=68.5 s, phase=P_WP
+00:45:22.267 PLANT P_WP pt=8/12 EKF=(+0.86,-0.13) th=+179 r=0.87 sig=0.05 seen=[11, 16] rc=(-14,4,0,8)
+00:45:23.779 PLANT P_WP pt=8/12 EKF=(+0.83,-0.26) th=+177 r=0.87 sig=0.03 seen=[11, 16] rc=(-15,4,-8,14)
+00:45:25.290 PLANT P_WP pt=8/12 EKF=(+0.85,-0.41) th=+167 r=0.95 sig=0.04 seen=[11, 16] rc=(-14,4,-8,13)
+00:45:26.820 PLANT P_WP pt=8/12 EKF=(+0.58,-0.60) th=+158 r=0.84 sig=0.05 seen=[16] rc=(0,0,-8,20)
+00:45:28.351 PLANT P_WP pt=8/12 EKF=(+0.60,-0.61) th=+147 r=0.85 sig=0.05 seen=[16] rc=(-3,-15,-8,12)
+00:45:29.561 PLANT reached point 8/12 (C11_16): EKF=(+0.66,-0.64) th=+139 sigma=0.06
+00:45:29.563 MISSION: -> P_CORNER
+00:45:29.887 PLANT P_CORNER pt=8/12 EKF=(+0.70,-0.66) th=+139 r=0.97 sig=0.06 seen=[16] rc=(0,0,-9,0)
+00:45:30.451 PLANT corner C11_16 confirmed: accepted_fixes=[16] yawerr=3.4 deg sigma=0.07m
+00:45:30.453 MISSION: -> P_WP
+00:45:31.395 PLANT P_WP pt=9/12 EKF=(+0.72,-0.72) th=+138 r=1.02 sig=0.07 seen=[16] rc=(-15,1,-11,8)
+00:45:32.914 PLANT P_WP pt=9/12 EKF=(+0.55,-0.83) th=+134 r=0.99 sig=0.07 seen=[16] rc=(-15,-3,-8,10)
+00:45:34.078 PLANT via V11_16 passed: EKF=(+0.39,-0.90) dist=0.15m; next waypoint
+00:45:34.418 PLANT P_WP pt=10/12 EKF=(+0.35,-0.93) th=+127 r=0.99 sig=0.07 seen=[16] rc=(0,0,-8,8)
+00:45:35.952 PLANT P_WP pt=10/12 EKF=(+0.34,-0.90) th=+124 r=0.96 sig=0.07 seen=[16] rc=(-15,1,0,8)
+00:45:37.488 PLANT P_WP pt=10/12 EKF=(+0.22,-0.95) th=+121 r=0.98 sig=0.08 seen=[16] rc=(0,0,0,8)
+00:45:39.015 PLANT P_WP pt=10/12 EKF=(+0.15,-0.94) th=+117 r=0.95 sig=0.08 seen=[16] rc=(0,0,0,8)
+00:45:40.559 PLANT P_WP pt=10/12 EKF=(+0.13,-0.93) th=+113 r=0.94 sig=0.08 seen=[16] rc=(-13,-7,0,8)
+00:45:42.060 PLANT P_WP pt=10/12 EKF=(+0.05,-0.99) th=+110 r=0.99 sig=0.09 seen=[13, 16] rc=(0,0,-8,8)
+00:45:42.293 PLANT reached point 10/12 (16): EKF=(+0.03,-0.99) th=+110 sigma=0.09
+00:45:42.296 MISSION: -> P_STOP
+00:45:42.340 PLANT ALIGN ID16: x=+0.236m z=0.70m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.09 y=+0.138m (not gated) tof=103.0cm stable=0/12 hold=False rc=(0,0,-8,9)
+00:45:42.963 PLANT ALIGN ID16: x=+0.246m z=0.69m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.09 y=+0.131m (not gated) tof=102.0cm stable=0/12 hold=False rc=(0,0,-8,9)
+00:45:43.568 PLANT ALIGN ID16: x=+0.220m z=0.69m target=0.85m x_ok=False range_ok=True pos_ok=True yaw_ok=False view_ok=True fix_ok=True sigma=0.09 y=+0.128m (not gated) tof=101.0cm stable=0/12 hold=False rc=(0,0,-8,8)
+00:45:43.572 PLANT P_STOP pt=10/12 EKF=(-0.01,-0.99) th=+107 r=0.99 sig=0.09 seen=[13, 16] rc=(0,0,-8,8)
+00:45:44.190 PLANT ALIGN ID16: x=+0.190m z=0.68m target=0.85m x_ok=False range_ok=True pos_ok=False yaw_ok=False view_ok=True fix_ok=True sigma=0.09 y=+0.114m (not gated) tof=100.0cm stable=0/12 hold=False rc=(0,0,0,15)
+00:45:44.283 MISSION: plant: STOP MAP/RANGE CONFLICT ID16: camera_z=0.68m, EKF_waypoint_dist=0.19m -> landing
+00:45:44.286 LANDING: plant: STOP MAP/RANGE CONFLICT ID16: camera_z=0.68m, EKF_waypoint_dist=0.19m
+00:45:44.589 LAND sent (attempt 1/3) alt0=110.0
+00:45:45.554 descent observed in telemetry
+00:45:48.039 LANDED (telemetry: on ground). Verify physically.
+00:45:50.934 quit requested
+00:45:50.981 EKF shadow: 6661 steps, mean 0.53 ms/step; NIS pos 3.02
+00:45:51.011 Final commander state: LANDED. Logs in logs

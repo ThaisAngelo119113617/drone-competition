@@ -1,0 +1,21 @@
+22:46:41.486 Battery: 81%
+22:46:43.468 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+22:46:47.834 SLOW LOOP: cv2.waitKey took 1.81 s (window dragged / resized, or Windows froze the window)
+22:46:48.553 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+22:46:49.059 takeoff confirmed
+22:46:49.072 TAKEOFF sent (single attempt, never retried)
+22:46:52.921 takeoff VERIFIED by telemetry: settled at alt=82cm (ack=None)
+22:46:52.923 FLYING: starting supervised height acquisition
+22:47:01.930 HEIGHT REACHED (tof=124cm). Press G to align.
+22:47:01.934 WEAVE start (standalone): local x=+0.05 y=+0.00 (world +1.88, +0.13); 6 waypoints then the plant ID13
+22:47:01.934 MISSION: -> W_APPROACH
+22:47:01.935 WEAVE-SLAM on: poles are EKF landmarks (prior sigma 0.35 m), waypoints follow the estimated poles
+22:47:11.972 MISSION: weave: ID8 never seen -> landing
+22:47:12.004 LANDING: weave: ID8 never seen
+22:47:12.307 stale/unexpected response drained before land#1: 'ok'
+22:47:12.311 LAND sent (attempt 1/3) alt0=154.0
+22:47:13.378 descent observed in telemetry
+22:47:16.319 LANDED (telemetry: on ground). Verify physically.
+22:47:20.529 quit requested
+22:47:20.579 EKF shadow: 6 steps, mean 0.18 ms/step; NIS pos nan
+22:47:20.602 Final commander state: LANDED. Logs in logs
