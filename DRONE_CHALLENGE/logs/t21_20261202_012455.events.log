@@ -1,0 +1,60 @@
+01:24:55.753 Battery: 67%
+01:24:57.609 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+01:24:59.092 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:24:59.414 takeoff confirmed
+01:24:59.476 stale/unexpected response drained before takeoff: 'ok'
+01:24:59.480 TAKEOFF sent (single attempt, never retried)
+01:25:03.693 centre source: NO_MARKERS -> ID0_ONLY
+01:25:03.752 takeoff VERIFIED by telemetry: settled at alt=89cm (ack=None)
+01:25:03.782 FLYING: starting supervised height acquisition
+01:25:09.714 centre source: ID0_ONLY -> GUIDE
+01:25:11.993 guide vs pair centre: dx=+2.4 dy=-29.2 dz=+126.5 cm
+01:25:11.995 centre source: GUIDE -> MULTI
+01:25:12.603 EKF shadow initialised: x=-1.00 y=+0.09 z=1.18 psi=-0.8deg
+01:25:14.006 guide vs pair centre: dx=+0.8 dy=-27.7 dz=+126.5 cm
+01:25:14.420 HEIGHT REACHED (tof=121cm). Press G to align.
+01:25:14.422 MISSION: -> ALIGN
+01:25:14.480 AUTO ALIGN ON - lateral/vertical only
+01:25:16.045 guide vs pair centre: dx=+0.6 dy=-28.2 dz=+129.9 cm
+01:25:18.062 guide vs pair centre: dx=+0.5 dy=-27.8 dz=+127.5 cm
+01:25:18.201 ALIGNED within 5 cm for 1 s (x=+0.010 y=-0.028)
+01:25:19.210 MISSION: automatic CROSS, forward 152 cm
+01:25:19.229 CROSSING: forward 152 (single attempt)
+01:25:19.263 MISSION: -> CROSS
+01:25:19.530 stale/unexpected response drained before forward: 'ok'
+01:25:20.066 guide vs pair centre: dx=-0.1 dy=-31.8 dz=+127.6 cm
+01:25:20.753 centre source: MULTI -> GUIDE
+01:25:22.518 forward response: 'ok'
+01:25:22.519 forward 152 done (ok): hovering, mission continues
+01:25:23.170 FLYING: starting supervised height acquisition
+01:25:23.185 MISSION: -> APPROACH
+01:25:23.189 MISSION: CROSS done -> APPROACH ID3
+01:25:23.240 MISSION: -> DONE
+01:25:23.243 MISSION: ID3 at 0.73 m reached -> hover
+01:25:24.193 HEIGHT REACHED (tof=128cm). Press G to align.
+01:25:24.253 HANDOFF hoop -> slalom (EKF x=+0.56 y=+0.16 psi=+2.6), ID3 f=0.74 m
+01:25:24.255 MISSION: -> ALIGN3
+01:25:27.167 MISSION: -> UP
+01:25:42.029 MISSION: at 2.10 m, ID17 2.07 m ahead, frame-to-pole gap 1.34 m (learned); stop target ID17 at 0.89 m
+01:25:42.033 MISSION: -> OVER
+01:25:48.755 MISSION: ID17 at 0.92 m -> over the bar, stop
+01:25:48.760 MISSION: -> DESCEND
+01:25:58.541 MISSION: gap height reached (tof 152 cm, ey=+0.01 m)
+01:25:58.542 MISSION: -> BACK
+01:26:07.069 MISSION: back pass done, frame 0.48 m ahead (markers), speed 0.21 m/s, z=1.45, tof 152.0
+01:26:07.608 MISSION: -> FIND3
+01:26:07.657 MISSION: ID3 re-acquired: 0.56 m ahead, x=+0.04 m, height from marker 1.54 m (tof 154)
+01:26:07.659 MISSION: -> DOWN2
+01:26:12.726 MISSION: aligned with ID3 before the descent (x=+0.01 m, yaw err=+2.8 deg)
+01:26:22.374 MISSION: low gap height reached (H=1.00 m, frame 0.83 m ahead, x=-0.01 m)
+01:26:22.376 MISSION: -> CROSS2
+01:26:31.558 MISSION: 0.50 m beyond the frame (ID8 0.80 m ahead, frame-to-ID8 gap 1.30 m)
+01:26:31.560 MISSION: -> APPR8
+01:26:38.124 LANDING: battery 19%
+01:26:38.426 LAND sent (attempt 1/3) alt0=100.0
+01:26:39.491 descent observed in telemetry
+01:26:41.315 land-phase response: 'ok'
+01:26:41.721 LANDED (telemetry: on ground). Verify physically.
+01:26:42.659 quit requested
+01:26:42.709 EKF shadow: 2129 steps, mean 0.77 ms/step; NIS pos 3.39
+01:26:42.745 Final commander state: LANDED. Logs in logs

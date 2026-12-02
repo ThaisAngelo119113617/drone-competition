@@ -1,0 +1,39 @@
+01:29:38.163 Battery: 76%
+01:29:40.097 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+01:29:41.268 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:29:41.593 takeoff confirmed
+01:29:41.655 TAKEOFF sent (single attempt, never retried)
+01:29:44.749 takeoff VERIFIED by telemetry: settled at alt=78cm (ack=None)
+01:29:44.779 FLYING: starting supervised height acquisition
+01:29:46.465 centre source: NO_MARKERS -> ID0_ONLY
+01:29:49.493 centre source: ID0_ONLY -> MULTI
+01:29:49.546 centre source: MULTI -> ID10_ONLY
+01:29:51.065 centre source: ID10_ONLY -> GUIDE
+01:29:51.269 HEIGHT REACHED (tof=124cm). Press G to align.
+01:29:51.271 MISSION: -> ALIGN
+01:29:51.318 AUTO ALIGN ON - lateral/vertical only
+01:29:52.742 centre source: GUIDE -> ID10_ONLY
+01:29:53.651 centre source: ID10_ONLY -> MULTI
+01:29:54.141 guide vs pair centre: dx=-0.6 dy=-30.4 dz=+127.1 cm
+01:29:55.372 centre source: MULTI -> GUIDE
+01:29:55.420 centre source: GUIDE -> MULTI
+01:29:56.163 guide vs pair centre: dx=-3.3 dy=-27.8 dz=+128.5 cm
+01:29:56.542 centre source: MULTI -> GUIDE
+01:29:56.688 centre source: GUIDE -> MULTI
+01:29:58.171 centre source: MULTI -> GUIDE
+01:29:59.985 guide vs pair centre: dx=-2.8 dy=-28.3 dz=+126.7 cm
+01:29:59.988 centre source: GUIDE -> MULTI
+01:30:01.553 centre source: MULTI -> GUIDE
+01:30:36.290 MISSION: could not align/cross in time -> landing
+01:30:36.334 MISSION: could not align/cross in time -> landing
+01:30:36.341 LANDING: alignment timeout
+01:30:36.643 stale/unexpected response drained before land#1: 'ok'
+01:30:36.643 LAND sent (attempt 1/3) alt0=10.0
+01:30:36.694 land-phase response: 'error'
+01:30:37.304 land-phase response: 'ok'
+01:30:37.658 LANDED (telemetry: on ground). Verify physically.
+01:30:56.949 centre source: GUIDE -> ID10_ONLY
+01:30:57.129 centre source: ID10_ONLY -> ID0_ONLY
+01:30:57.466 quit requested
+01:30:57.515 EKF shadow: 1664 steps, mean 0.06 ms/step; NIS pos nan
+01:30:57.542 Final commander state: LANDED. Logs in logs

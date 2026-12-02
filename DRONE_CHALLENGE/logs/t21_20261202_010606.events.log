@@ -1,0 +1,114 @@
+01:06:07.124 Battery: 90%
+01:06:09.055 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+01:06:11.253 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:06:11.753 takeoff confirmed
+01:06:11.795 TAKEOFF sent (single attempt, never retried)
+01:06:14.917 centre source: NO_MARKERS -> ID0_ONLY
+01:06:15.262 takeoff VERIFIED by telemetry: settled at alt=88cm (ack=None)
+01:06:15.262 FLYING: starting supervised height acquisition
+01:06:19.080 centre source: ID0_ONLY -> GUIDE
+01:06:22.207 guide vs pair centre: dx=+4.0 dy=-29.9 dz=+127.9 cm
+01:06:22.209 centre source: GUIDE -> MULTI
+01:06:23.138 EKF shadow initialised: x=-0.97 y=+0.12 z=1.18 psi=-1.5deg
+01:06:24.230 guide vs pair centre: dx=+2.5 dy=-29.3 dz=+129.2 cm
+01:06:24.586 HEIGHT REACHED (tof=124cm). Press G to align.
+01:06:24.586 MISSION: -> ALIGN
+01:06:24.643 AUTO ALIGN ON - lateral/vertical only
+01:06:26.266 guide vs pair centre: dx=+2.0 dy=-28.5 dz=+127.4 cm
+01:06:26.514 ALIGNED within 5 cm for 1 s (x=+0.006 y=-0.029)
+01:06:28.261 guide vs pair centre: dx=+2.1 dy=-29.5 dz=+129.6 cm
+01:06:29.432 ALIGNED within 5 cm for 1 s (x=+0.000 y=-0.030)
+01:06:30.289 guide vs pair centre: dx=+1.9 dy=-28.7 dz=+127.4 cm
+01:06:30.424 MISSION: automatic CROSS, forward 136 cm
+01:06:30.459 CROSSING: forward 136 (single attempt)
+01:06:30.472 MISSION: -> CROSS
+01:06:30.765 stale/unexpected response drained before forward: 'ok'
+01:06:31.791 centre source: MULTI -> GUIDE
+01:06:33.556 forward response: 'ok'
+01:06:33.556 forward 136 done (ok): hovering, mission continues
+01:06:34.200 FLYING: starting supervised height acquisition
+01:06:34.218 MISSION: -> APPROACH
+01:06:34.219 MISSION: CROSS done -> APPROACH ID3
+01:06:34.270 MISSION: -> DONE
+01:06:34.272 MISSION: ID3 at 0.70 m reached -> hover
+01:06:35.263 HEIGHT REACHED (tof=123cm). Press G to align.
+01:06:35.324 HANDOFF hoop -> slalom (EKF x=+0.59 y=+0.12 psi=+2.8), ID3 f=0.72 m
+01:06:35.326 MISSION: -> ALIGN3
+01:06:37.373 MISSION: -> UP
+01:06:48.893 MISSION: at 2.09 m, ID17 1.98 m ahead, frame-to-pole gap 1.34 m (learned); stop target ID17 at 0.89 m
+01:06:48.896 MISSION: -> OVER
+01:06:56.387 MISSION: ID17 at 0.92 m -> over the bar, stop
+01:06:56.389 MISSION: -> DESCEND
+01:07:05.366 MISSION: gap height reached (tof 160 cm, ey=-0.02 m)
+01:07:05.368 MISSION: -> BACK
+01:07:13.980 MISSION: back pass done, frame 0.48 m ahead (markers), speed 0.17 m/s, z=1.54, tof 160.0
+01:07:14.521 MISSION: -> FIND3
+01:07:14.755 MISSION: ID3 re-acquired: 0.61 m ahead, x=+0.06 m, height from marker 1.60 m (tof 161)
+01:07:14.762 MISSION: -> DOWN2
+01:07:18.555 MISSION: aligned with ID3 before the descent (x=-0.03 m, yaw err=+2.9 deg)
+01:07:26.641 MISSION: low gap height reached (H=0.99 m, frame 0.95 m ahead, x=-0.01 m)
+01:07:26.645 MISSION: -> CROSS2
+01:07:40.618 MISSION: 0.51 m beyond the frame (ID8 0.79 m ahead, frame-to-ID8 gap 1.30 m)
+01:07:40.618 MISSION: -> APPR8
+01:07:41.286 MISSION: ID8 left the view at 0.70 m; dead-reckoned to ~0.70 m (v=0.13 m/s) -> hover
+01:07:41.290 MISSION: -> END
+01:07:41.619 WEAVE start (chained after the slalom): local x=+0.07 y=+0.16 (world +1.90, +0.29); EKF-SLAM, NO map: every pole enters the EKF when first seen; 6 waypoints relative to the estimated poles
+01:07:41.619 MISSION: -> W_CLIMB
+01:07:42.401 WEAVE SEEN ID6 (blue) at 1.36 m, t=0.8 s, phase=W_CLIMB
+01:07:42.403 WEAVE-SLAM new landmark blue (ID6) at (1.42,+0.01)
+01:07:42.543 WEAVE SEEN ID13 (plant) at 3.65 m, t=0.9 s, phase=W_CLIMB
+01:07:42.875 WEAVE SEEN ID7 (green) at 1.97 m, t=1.3 s, phase=W_CLIMB
+01:07:42.878 WEAVE-SLAM new landmark green (ID7) at (2.04,+0.08)
+01:07:46.530 WEAVE SEEN ID5 (purple top) at 0.55 m, t=4.9 s, phase=W_CLIMB
+01:07:46.533 WEAVE-SLAM new landmark purple (ID5) at (0.59,+0.03)
+01:07:49.536 WEAVE: centred on ID5 -> waypoints
+01:07:49.539 MISSION: -> W_WP
+01:07:49.580 WEAVE-SLAM fly wp=1 pose=(-0.09,+0.06,-1) sig=0.17 poles=['purple', 'blue', 'green'] rc=(15,15,0,2)
+01:07:50.594 WEAVE-SLAM fly wp=1 pose=(-0.13,-0.01,-2) sig=0.17 poles=['purple', 'blue', 'green'] rc=(15,15,0,-4)
+01:07:51.622 WEAVE-SLAM fly wp=1 pose=(+0.03,-0.17,+2) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,0,-17)
+01:07:52.649 WEAVE-SLAM fly wp=1 pose=(+0.13,-0.24,+9) sig=0.18 poles=['purple', 'blue', 'green'] rc=(0,0,0,-20)
+01:07:53.671 WEAVE-SLAM fly wp=1 pose=(+0.14,-0.22,+18) sig=0.16 poles=['purple', 'blue', 'green'] rc=(9,8,1,-11)
+01:07:54.683 WEAVE-SLAM fly wp=1 pose=(+0.13,-0.20,+21) sig=0.16 poles=['purple', 'blue', 'green'] rc=(10,8,0,-6)
+01:07:55.698 WEAVE-SLAM fly wp=1 pose=(+0.21,-0.27,+23) sig=0.16 poles=['purple', 'blue', 'green'] rc=(0,0,0,-15)
+01:07:56.197 WEAVE-SLAM WP 1/6 reached at (+0.26,-0.30) target (+0.28,-0.37) sigma=0.16 | purple=(0.58,+0.03) blue=(1.41,+0.01) green=(2.02,+0.08)
+01:07:56.724 WEAVE-SLAM fly wp=2 pose=(+0.29,-0.32,+28) sig=0.16 poles=['purple', 'blue', 'green'] rc=(15,15,0,12)
+01:07:57.728 WEAVE-SLAM fly wp=2 pose=(+0.41,-0.40,+28) sig=0.16 poles=['purple', 'blue', 'green'] rc=(11,15,0,6)
+01:07:58.730 WEAVE-SLAM fly wp=2 pose=(+0.63,-0.46,+27) sig=0.16 poles=['purple', 'blue', 'green'] rc=(8,15,0,-3)
+01:07:59.480 WEAVE-SLAM new landmark id13 (ID13) at (3.68,+0.16)
+01:07:59.764 WEAVE-SLAM fly wp=2 pose=(+0.82,-0.50,+26) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-8,9,-15,-13)
+01:08:00.788 WEAVE-SLAM fly wp=2 pose=(+0.91,-0.47,+29) sig=0.17 poles=['purple', 'blue', 'green'] rc=(-8,8,-15,-13)
+01:08:00.896 WEAVE-SLAM WP 2/6 reached at (+0.91,-0.47) target (+0.95,-0.39) sigma=0.17 | purple=(0.58,-0.00) blue=(1.41,-0.01) green=(2.06,+0.06)
+01:08:01.798 WEAVE-SLAM fly wp=3 pose=(+0.90,-0.44,+35) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-15,15,0,-4)
+01:08:02.839 WEAVE-SLAM fly wp=3 pose=(+0.91,-0.16,+35) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,0,16)
+01:08:03.855 WEAVE-SLAM fly wp=3 pose=(+0.93,-0.08,+29) sig=0.20 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+01:08:04.862 WEAVE-SLAM fly wp=3 pose=(+0.88,-0.01,+26) sig=0.18 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+01:08:05.907 WEAVE-SLAM fly wp=3 pose=(+0.90,-0.02,+20) sig=0.16 poles=['purple', 'blue', 'green'] rc=(0,0,0,18)
+01:08:06.951 WEAVE-SLAM fly wp=3 pose=(+0.89,-0.02,+14) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-15,13,0,12)
+01:08:07.985 WEAVE-SLAM fly wp=3 pose=(+0.94,+0.12,+5) sig=0.15 poles=['purple', 'blue', 'green'] rc=(0,0,-15,19)
+01:08:09.010 WEAVE-SLAM fly wp=3 pose=(+0.97,+0.15,-2) sig=0.16 poles=['purple', 'blue', 'green'] rc=(0,0,-15,17)
+01:08:10.040 WEAVE-SLAM fly wp=3 pose=(+0.96,+0.12,-11) sig=0.15 poles=['purple', 'blue', 'green'] rc=(-15,8,-15,6)
+01:08:11.076 WEAVE-SLAM fly wp=3 pose=(+1.05,+0.21,-13) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,0,18)
+01:08:12.086 WEAVE-SLAM fly wp=3 pose=(+1.06,+0.27,-18) sig=0.16 poles=['purple', 'blue', 'green'] rc=(0,0,0,20)
+01:08:13.126 WEAVE-SLAM fly wp=3 pose=(+1.03,+0.28,-25) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-9,-1,-15,12)
+01:08:14.127 WEAVE-SLAM fly wp=3 pose=(+1.09,+0.33,-30) sig=0.16 poles=['purple', 'blue', 'green'] rc=(0,0,0,16)
+01:08:14.333 WEAVE-SLAM WP 3/6 reached at (+1.10,+0.35) target (+1.07,+0.42) sigma=0.16 | purple=(0.58,-0.00) blue=(1.41,-0.01) green=(2.06,+0.05)
+01:08:15.190 WEAVE-SLAM fly wp=4 pose=(+1.12,+0.38,-33) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-15,15,15,-12)
+01:08:16.222 WEAVE-SLAM fly wp=4 pose=(+1.25,+0.40,-29) sig=0.16 poles=['purple', 'blue', 'green'] rc=(-11,15,15,-3)
+01:08:17.255 WEAVE-SLAM fly wp=4 pose=(+1.54,+0.50,-30) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,10,15,12)
+01:08:18.285 WEAVE-SLAM fly wp=4 pose=(+1.70,+0.50,-35) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,1,17)
+01:08:18.520 WEAVE-SLAM WP 4/6 reached at (+1.72,+0.50) target (+1.73,+0.40) sigma=0.17 | purple=(0.58,-0.00) blue=(1.41,-0.02) green=(2.07,+0.03)
+01:08:19.312 WEAVE-SLAM fly wp=5 pose=(+1.69,+0.50,-39) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,-15,-20)
+01:08:20.357 WEAVE-SLAM fly wp=5 pose=(+1.64,+0.51,-35) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,-15,-20)
+01:08:21.401 WEAVE-SLAM fly wp=5 pose=(+1.64,+0.52,-29) sig=0.17 poles=['purple', 'blue', 'green'] rc=(0,0,-15,-15)
+01:08:22.439 WEAVE-SLAM fly wp=5 pose=(+1.70,+0.49,-24) sig=0.18 poles=['purple', 'blue', 'green'] rc=(15,15,-15,-10)
+01:08:23.454 WEAVE-SLAM fly wp=5 pose=(+1.83,+0.33,-22) sig=0.19 poles=['purple', 'blue', 'green'] rc=(15,9,-15,-12)
+01:08:24.490 WEAVE-SLAM fly wp=5 pose=(+1.91,+0.15,-19) sig=0.21 poles=['purple', 'blue', 'green'] rc=(0,0,0,-15)
+01:08:25.501 WEAVE-SLAM fly wp=5 pose=(+1.93,+0.10,-15) sig=0.21 poles=['purple', 'blue', 'green'] rc=(15,-15,-15,-13)
+01:08:25.543 MISSION: weave-slam: EKF says 0.15 m from the green pole -> landing
+01:08:25.553 LANDING: weave-slam: EKF says 0.15 m from the green pole
+01:08:25.854 LAND sent (attempt 1/3) alt0=140.0
+01:08:26.615 descent observed in telemetry
+01:08:29.611 LANDED (telemetry: on ground). Verify physically.
+01:08:33.010 quit requested
+01:08:33.061 EKF shadow: 2892 steps, mean 0.63 ms/step; NIS pos 3.28
+01:08:33.099 Final commander state: LANDED. Logs in logs

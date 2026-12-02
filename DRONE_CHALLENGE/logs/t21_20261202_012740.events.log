@@ -1,0 +1,43 @@
+01:27:40.932 Battery: 91%
+01:27:42.944 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+01:27:51.973 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:27:52.224 Y ignored (no pending confirmation)
+01:27:54.415 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:27:54.915 takeoff confirmed
+01:27:54.927 TAKEOFF sent (single attempt, never retried)
+01:27:58.177 takeoff VERIFIED by telemetry: settled at alt=80cm (ack=None)
+01:27:58.186 FLYING: starting supervised height acquisition
+01:28:00.063 centre source: NO_MARKERS -> ID0_ONLY
+01:28:00.788 centre source: ID0_ONLY -> GUIDE
+01:28:02.822 guide vs pair centre: dx=+5.3 dy=-30.0 dz=+128.5 cm
+01:28:02.824 centre source: GUIDE -> MULTI
+01:28:04.077 EKF shadow initialised: x=-0.92 y=+0.12 z=1.21 psi=-1.1deg
+01:28:04.690 HEIGHT REACHED (tof=123cm). Press G to align.
+01:28:04.692 MISSION: -> ALIGN
+01:28:04.741 AUTO ALIGN ON - lateral/vertical only
+01:28:04.829 guide vs pair centre: dx=+3.4 dy=-27.7 dz=+125.3 cm
+01:28:06.866 guide vs pair centre: dx=+2.1 dy=-28.1 dz=+129.8 cm
+01:28:08.926 guide vs pair centre: dx=+2.1 dy=-28.1 dz=+127.4 cm
+01:28:08.989 ALIGNED within 5 cm for 1 s (x=-0.006 y=-0.001)
+01:28:10.922 guide vs pair centre: dx=+2.1 dy=-28.9 dz=+128.6 cm
+01:28:11.387 ALIGNED within 5 cm for 1 s (x=+0.004 y=-0.017)
+01:28:12.961 guide vs pair centre: dx=+1.7 dy=-29.0 dz=+128.6 cm
+01:28:14.982 guide vs pair centre: dx=+1.8 dy=-28.4 dz=+127.3 cm
+01:28:16.695 ALIGNED within 5 cm for 1 s (x=-0.007 y=+0.006)
+01:28:16.990 guide vs pair centre: dx=+1.6 dy=-28.5 dz=+130.1 cm
+01:28:17.692 MISSION: automatic CROSS, forward 144 cm
+01:28:17.717 CROSSING: forward 144 (single attempt)
+01:28:17.755 MISSION: -> CROSS
+01:28:18.018 stale/unexpected response drained before forward: 'ok'
+01:28:19.028 guide vs pair centre: dx=+1.7 dy=-33.1 dz=+127.1 cm
+01:28:19.038 quit requested
+01:28:19.081 CROSS ABORT: quit requested -> stop + land
+01:28:19.232 centre source: MULTI -> GUIDE
+01:28:19.383 LANDING: quit requested
+01:28:19.690 LAND sent (attempt 1/3) alt0=140.0
+01:28:19.742 land-phase response: 'error Not joystick'
+01:28:20.754 descent observed in telemetry
+01:28:23.085 land-phase response: 'ok'
+01:28:23.746 LANDED (telemetry: on ground). Verify physically.
+01:28:23.808 EKF shadow: 829 steps, mean 0.57 ms/step; NIS pos 3.71
+01:28:23.829 Final commander state: LANDED. Logs in logs

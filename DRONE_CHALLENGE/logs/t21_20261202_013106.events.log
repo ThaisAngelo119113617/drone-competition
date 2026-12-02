@@ -1,0 +1,37 @@
+01:31:06.684 Battery: 73%
+01:31:08.570 T2.1 SLALOM part 1 ready. T,Y = start | SPACE = pause (rc zero, hover) | P/L = land | E/K = EMERGENCY (falls) | Q = quit
+01:31:09.748 CONFIRM TAKEOFF: press Y within 3 s (N cancels). Area clear? Observer ready?
+01:31:10.151 takeoff confirmed
+01:31:10.178 TAKEOFF sent (single attempt, never retried)
+01:31:13.880 takeoff VERIFIED by telemetry: settled at alt=84cm (ack=None)
+01:31:13.908 FLYING: starting supervised height acquisition
+01:31:15.258 centre source: NO_MARKERS -> ID0_ONLY
+01:31:16.232 centre source: ID0_ONLY -> GUIDE
+01:31:18.373 centre source: GUIDE -> ID0_ONLY
+01:31:18.893 centre source: ID0_ONLY -> MULTI
+01:31:20.245 HEIGHT REACHED (tof=125cm). Press G to align.
+01:31:20.247 MISSION: -> ALIGN
+01:31:20.293 AUTO ALIGN ON - lateral/vertical only
+01:31:21.523 guide vs pair centre: dx=-1.2 dy=-30.7 dz=+128.8 cm
+01:31:22.798 centre source: MULTI -> GUIDE
+01:31:22.846 centre source: GUIDE -> MULTI
+01:31:23.575 guide vs pair centre: dx=-4.2 dy=-28.1 dz=+129.5 cm
+01:31:25.141 centre source: MULTI -> GUIDE
+01:31:25.200 centre source: GUIDE -> MULTI
+01:31:25.256 centre source: MULTI -> GUIDE
+01:31:25.468 centre source: GUIDE -> MULTI
+01:31:25.617 guide vs pair centre: dx=-3.6 dy=-29.6 dz=+129.1 cm
+01:31:25.729 EKF shadow initialised: x=-0.90 y=-0.09 z=1.29 psi=+0.5deg
+01:31:27.611 guide vs pair centre: dx=-1.3 dy=-31.2 dz=+126.6 cm
+01:31:29.661 guide vs pair centre: dx=-1.5 dy=-31.6 dz=+127.4 cm
+01:31:31.678 guide vs pair centre: dx=-4.7 dy=-28.8 dz=+127.0 cm
+01:31:31.736 ALIGNED within 5 cm for 1 s (x=-0.025 y=-0.042)
+01:31:33.687 centre source: MULTI -> GUIDE
+01:31:39.486 quit requested
+01:31:39.548 LANDING: quit requested
+01:31:39.852 stale/unexpected response drained before land#1: 'ok'
+01:31:39.852 LAND sent (attempt 1/3) alt0=131.0
+01:31:40.864 descent observed in telemetry
+01:31:43.595 LANDED (telemetry: on ground). Verify physically.
+01:31:43.682 EKF shadow: 708 steps, mean 0.52 ms/step; NIS pos 4.56
+01:31:43.708 Final commander state: LANDED. Logs in logs
