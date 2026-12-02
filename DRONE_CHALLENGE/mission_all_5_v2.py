@@ -1,9 +1,9 @@
 """MISSION ALL 5 v2 (hoop T2.0 -> vertical slalom T2.1 -> weave (EKF-SLAM, no map) -> plant lap -> ID18 -> ID19 -> wall tour (EKF, no map) -> land).
 
-WEAVE      : the poles are EKF landmarks added on first sighting; the waypoints follow the ESTIMATED poles (works if a pole is moved).
+WEAVE      : CLASSIC by default (fixed map of the poles + 6 fixed waypoints, WvEKF, as in ALL 4). --weave-slam = EKF-SLAM weave (poles are EKF landmarks, no map).
 WALL TOUR  : 3D EKF (x, y, z, theta, wall direction alpha + every wall marker seen); one generic leg "0.60 m in front of the
-             estimated marker" for 23 / 19 / 39 / 19 / 26 (26 = near the floor); a marker never seen is searched (slide left/right, climb, descend).
-PLANT LAP  : unchanged.
+             estimated marker" for 23 / 19 / 39 / 19; a marker never seen is searched (sweep -> climb -> descend) instead of slid to.
+PLANT LAP  : EKF-only CIRCLE (PlantCircleController, R 0.78 m, markers = EKF measurements only, no visual servo at stops); with --plant-stop-after 18 it hands over to the original P_CORNER C16_13 -> ID18 leg. --plant-classic = old route.
 Run:  --start-at hoop (whole mission) | slalom | weave | plant | id18 | wall (tour only: drone ~1.0 m in front of ID19, nose to the wall)
 Logs: <log>.csv + _weave_slam.csv + _wall_ekf.csv (one row per frame) and SLOW LOOP lines in the events log when the main loop stalls.
 
@@ -33,7 +33,7 @@ import select
 import sys
 import threading
 import time
-from collections import deque
+from collections import deque, namedtuple
 from datetime import datetime
 from pathlib import Path
 
@@ -184,9 +184,12 @@ class Cfg:
         self.id18_fix = True
         self.lost_recover = True         # --no-lost-recover turns off the marker-lost recovery (back off + height check) in the final legs
         self.land_at = 19                # which marker to land in front of at the very end: 18, 19 or 23 (--land-at). 19 = old behaviour
-        self.final_tour = True           # after aligning with ID19: ID23 (left) -> ID19 -> ID39 (up) -> ID19 -> ID26 (floor) -> land (--no-final-tour = land at ID19)
+        self.final_tour = True           # after aligning with ID19: ID23 (left) -> ID19 -> ID39 (up) -> ID19 -> land (--no-final-tour = land at ID19)
         self.plant_chain = True          # after the weave: plant lap -> ID18 -> ID19, land there (--no-plant = land at the plant as before)
         self.record = False             # --record: save the camera video (raw + annotated) next to the logs
+        self.weave_slam = False          # False = classic weave (fixed map + waypoints, ALL 4); True = EKF-SLAM weave (--weave-slam)
+        self.pcirc = False              # plant lap = EKF-only circle (default); --plant-classic = old route
+        self.pc_opts = {}
         self.start_plant = False        # --start-at plant: take off PLANT_START_DIST from the plant centre, line up on ID13, fly the lap (PLANT_* constants)
         self.plant_stop_after = 'lap'   # --plant-stop-after: land once this stage is done (align, 13, 09, 11, 16, lap, 18, 19)
         # hoop EKF-control parameters (from t20)
@@ -782,6 +785,17 @@ WV_ORIGIN = (1.83, 0.13)
 WV_ID_LOW, WV_ID_MID, WV_ID_BLUE, WV_ID_GREEN, WV_ID_PLANT = 8, 5, 6, 7, 13
 WV_IDS = (WV_ID_LOW, WV_ID_MID, WV_ID_BLUE, WV_ID_GREEN, WV_ID_PLANT)
 WV_NAMES = {8: 'purple bottom', 5: 'purple top', 6: 'blue', 7: 'green', 13: 'plant'}
+# CLASSIC weave (mission ALL 4): fixed map of the poles + fixed waypoints, WvEKF (range/bearing, known correspondences). Default again (flag --weave-slam = EKF-SLAM weave).
+WV_MAP_CLASSIC = {8: (0.75, 0.0), 5: (0.75, 0.0), 6: (1.60, 0.0), 7: (2.11, 0.0), 13: (3.90, -0.10)}
+# (X, Y, height_cm or None, marker to look at)
+WV_WAYPOINTS = [
+    (0.45, -0.40, None, 5),     # beside purple: RIGHT side
+    (1.10, -0.40, None, 6),     # 0.35 m past purple: RIGHT
+    (1.25,  0.40, None, 6),     # crossed behind purple: LEFT side
+    (1.85,  0.40, None, 7),     # between blue and green: LEFT
+    (1.85, -0.40, None, 13),    # in FRONT of green: RIGHT
+    (2.45, -0.40, None, 13),    # past green with the pole on the drone's LEFT, then the plant
+]
 WV_MAP = {WV_ID_PLANT: (3.90, -0.10)}   # ONLY the plant hand-off convention of the (unchanged) plant code; the weave uses NO map
 WV_TOL_M, WV_STABLE_FRAMES, WV_KP, WV_MAX_RC, WV_MIN_RC, WV_MIN_UD_RC = 0.08, 15, 0.4, 20, 8, 15
 WV_APPROACH_DIST, WV_PLANT_DIST = 0.70, 0.60
@@ -891,7 +905,7 @@ FULL_MAX_S = 540.0              # s: whole mission (hoop -> slalom -> weave -> p
 PLANT_MAX_S = 90.0              # s: flight-time limit of the lap test, counted from take-off (--max-seconds overrides it)
 PLANT_MAX_S_LAP = 180.0         # V29: the full lap took 144 s to reach ID13 in the 16:31 flight; 150 s would cut it
 # ---- FINAL TOUR: see WALL TOUR (EKF) below. Wall markers the camera may detect besides the plant ones:
-PLANT_VIS_IDS = (23, 39, 29, 27, 26)   # 26 = the wall marker close to the floor (last wall leg)
+PLANT_VIS_IDS = (23, 39, 29, 27)
 PLANT_MYAW_TOL18 = 6.5          # deg: ID18 stop accepted when the marker-plane yaw is within this (loose)
 PLANT_MYAW_TOL19 = 4.0          # deg: ID19 alignment accepted within this
 PLANT_MYAW_DB = 3.0             # deg: no rc yaw inside this
@@ -1092,6 +1106,169 @@ def plant_points():
     ]
 
 
+
+# ============================================================================= PLANT LAP = circle controlled ONLY by the EKF (known correspondences)
+# Replaces the P_STOP / P_WP / P_CORNER route points 0..9 of plant_points(). The markers are ONLY EKF measurements (no visual servo at the
+# stops). With --plant-stop-after 18 the circle ends at PC_HANDOFF_DEG and hands over to the ORIGINAL P_CORNER C16_13 -> ID18 leg (unchanged).
+# --plant-classic = the old route. Flight-validated standalone (plant_ekf_circle.py, R = 0.78 m, v = 0.07 m/s, 3 complete laps on 02/12).
+# ------------------------------------------------------------------------------------------------ parametros (edite aqui)
+CIRC_RADIUS = 0.78        # m  raio do circulo (centro da planta -> drone). Marcadores ficam a 0.25 m do centro.
+CIRC_RADIUS_MIN, CIRC_RADIUS_MAX = 0.60, 1.10   # limites aceitos na linha de comando (o quadro de ID18/19 fica em x=+1.30)
+CIRC_SPEED = 0.07         # m/s velocidade de referencia ao longo do circulo (maximo 0.20)
+CIRC_SPEED_MAX = 0.20
+CIRC_RAMP_RAD = math.radians(60)   # o raio vai do raio inicial ao raio R durante este arco
+CIRC_MIN_RC, CIRC_MAX_RC = 14, 18  # rc (Tello nao anda com rc < ~12-15; limite superior baixo = seguro)
+CIRC_DB_M = 0.05          # m  zona morta de posicao
+CIRC_KP_RC_PER_M = 100.0  # rc por metro de erro
+CIRC_E_MIN, CIRC_E_MAX = 0.10, 0.30   # m  erro ate a referencia: abaixo de E_MIN a referencia anda a 100 %, acima de E_MAX ela para
+CIRC_HEAD_LO_DEG, CIRC_HEAD_HI_DEG = 6.0, 18.0   # a referencia desacelera entre estes erros de proa e para acima do maior (o Tello gira so ~3-4 deg/s)
+CIRC_YAW_FF_RC_PER_DPS = 1.5     # rc de yaw por (deg/s) de giro previsto da referencia (feedforward)
+CIRC_YAW_DB, CIRC_YAW_MIN, CIRC_YAW_MAX, CIRC_YAW_K = 3.0, 10, 30, 2.0
+CIRC_TURN_FIRST = 15.0    # deg: acima disto so gira (nao translada)
+# --- seguranca
+PC_SETTLE_S = 2.5            # s  hover parado depois da subida, antes de andar
+PC_START_WAIT_S = 10.0       # s  o EKF precisa ter >= PC_START_FIXES correcoes aceitas dentro deste tempo, senao pousa
+PC_START_FIXES = 2
+START_POS_TOL = 0.30      # m  apos as correcoes, o EKF nao pode ter se afastado mais que isto da pose inicial (senao: drone mal posicionado / mapa errado)
+START_YAW_TOL_DEG = 20.0
+PC_SIG_HOVER = 0.25          # m  sigma_xy acima disto: hover (so gira para o centro)
+PC_SIG_LAND = 0.45           # m  sigma_xy acima disto: POUSA
+PC_FIX_HOVER_S = 2.5         # s  sem nenhuma correcao aceita: hover
+PC_FIX_LAND_S = 7.0          # s  sem nenhuma correcao aceita: POUSA
+PC_UNSURE_S = 8.0            # s  em hover por incerteza: POUSA
+PC_LOST_S = 8.0              # s  nenhum marcador da planta na imagem: POUSA
+PC_R_MIN_HARD = 0.35         # m  mais perto do centro que isto: POUSA (caixa da planta ~0.25-0.30 m do centro)
+PC_R_OUT_MARGIN = 0.45       # m  mais longe que R + isto: POUSA
+PC_X_MAX_HARD = 1.10         # m  x do EKF em relacao ao centro (quadro de ID18/19 em +1.30): POUSA
+PC_E_ABORT = 0.70            # m  erro de rastreamento maior que isto: POUSA
+PC_TOF_MIN_CM, PC_TOF_OVER_CM = 35, 55   # POUSA se tof < PC_TOF_MIN_CM ou tof > altura alvo + PC_TOF_OVER_CM
+PC_TOF_BLIND_S = 2.5         # s  sem leitura valida de tof: POUSA
+PC_LAP_TIMEOUT_FACTOR = 2.2
+PC_IDS = (13, 9, 11, 16)   # marcadores usados como medida do EKF durante a volta (18/19 voltam a valer na perna do ID18)
+PC_HANDOFF_DEG = 300.0     # com --plant-stop-after 18 o circulo termina neste arco (ID16 = 270, canto C16_13 = 315) e o P_CORNER leva ao canto
+
+PcOut = namedtuple('PcOut', 'lr fb yaw state abort done dist s info')
+
+
+def _pc_wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def _pc_smoothstep(u):
+    u = max(0.0, min(1.0, u))
+    return u * u * (3 - 2 * u)
+
+
+class PlantCircleController:
+    """Logica pura (sem hardware). Entra: pose/sigma do EKF e tempos de correcoes. Sai: rc (lr, fb, yaw), ou abort/done."""
+
+    def __init__(self, centre, R, r0, v_ref, direction=-1, **k):
+        self.cx, self.cy = centre
+        self.R, self.r0, self.v_ref = float(R), float(r0), float(v_ref)
+        self.dir = -1 if direction < 0 else +1              # -1 = horario visto de cima (ID13 -> ID09 -> ID11 -> ID16)
+        self.a0 = math.pi                                    # comeca no lado de ID13 (-x)
+        self.x0, self.y0 = self.cx - self.r0, self.cy
+        self.th0 = 0.0                                       # pose inicial do EKF (o App sobrescreve x0, y0, th0 no handoff do weave)
+        self.s_end = 2 * math.pi                             # arco em que a volta termina (o App usa menos que 2*pi antes do ID18)
+        self.omega = self.v_ref / self.R
+        self.state = 'SETTLE'
+        self.s = 0.0                                         # arco percorrido (rad), 0 .. 2*pi
+        self.t_start = self.t_prev = None
+        self.t_unsure = None
+        self.k = dict(min_rc=CIRC_MIN_RC, max_rc=CIRC_MAX_RC)
+        self.k.update(k)
+        self.nominal_s = PC_SETTLE_S + 2 * math.pi / self.omega
+
+    def ref(self):
+        rr = self.r0 + (self.R - self.r0) * _pc_smoothstep(self.s / CIRC_RAMP_RAD)
+        a = self.a0 + self.dir * self.s
+        return self.cx + rr * math.cos(a), self.cy + rr * math.sin(a)
+
+    def _yaw(self, x, y, th, ff=0.0):
+        th_t = math.atan2(self.cy - y, self.cx - x)
+        head = math.degrees(_pc_wrap(th - th_t))
+        yaw = max(-CIRC_YAW_MAX, min(CIRC_YAW_MAX, CIRC_YAW_K * head + ff))
+        if abs(head) <= CIRC_YAW_DB:
+            yaw = 0
+        elif abs(yaw) < CIRC_YAW_MIN:
+            yaw = CIRC_YAW_MIN if head > 0 else -CIRC_YAW_MIN
+        return int(round(yaw)), head
+
+    def _out(self, lr, fb, yaw, dist=0.0, abort=None, done=False, info=''):
+        return PcOut(int(lr), int(fb), int(yaw), self.state, abort, done, dist, self.s, info)
+
+    def step(self, now, x, y, th, sigma, last_fix_t, n_fix, last_marker_t):
+        if self.t_start is None:
+            self.t_start = self.t_prev = now
+        dt = max(0.0, min(0.25, now - self.t_prev))
+        self.t_prev = now
+        r = math.hypot(x - self.cx, y - self.cy)
+        # ---- guardas duras (sempre ativas)
+        if sigma > PC_SIG_LAND:
+            return self._out(0, 0, 0, abort=f'EKF perdido (sigma={sigma:.2f} m > {PC_SIG_LAND:.2f})')
+        if r < PC_R_MIN_HARD:
+            return self._out(0, 0, 0, abort=f'EKF diz {r:.2f} m do centro (< {PC_R_MIN_HARD:.2f}): perto demais da planta')
+        if r > self.R + PC_R_OUT_MARGIN:
+            return self._out(0, 0, 0, abort=f'EKF diz {r:.2f} m do centro (> {self.R + PC_R_OUT_MARGIN:.2f}): saiu da area')
+        if x - self.cx > PC_X_MAX_HARD:
+            return self._out(0, 0, 0, abort=f'EKF x={x - self.cx:+.2f} m: perto demais do quadro de ID18/19 (limite {PC_X_MAX_HARD:+.2f})')
+        if now - last_marker_t > PC_LOST_S:
+            return self._out(0, 0, 0, abort=f'nenhum marcador da planta na imagem por {PC_LOST_S:.0f} s')
+        yaw, head = self._yaw(x, y, th)
+        # ---- verificacao de partida (parado)
+        if self.state == 'SETTLE':
+            t = now - self.t_start
+            if t > PC_START_WAIT_S and n_fix < PC_START_FIXES:
+                return self._out(0, 0, 0, abort=f'partida: so {n_fix} correcoes aceitas em {PC_START_WAIT_S:.0f} s (marcadores nao vistos ou mapa/pose errados)')
+            if t >= PC_SETTLE_S and n_fix >= PC_START_FIXES:
+                dpos = math.hypot(x - self.x0, y - self.y0)
+                dyaw = abs(math.degrees(_pc_wrap(th - self.th0)))
+                if dpos > START_POS_TOL or dyaw > START_YAW_TOL_DEG:
+                    return self._out(0, 0, 0, abort=f'partida: o EKF se moveu {dpos:.2f} m / {dyaw:.0f} deg da pose inicial; drone mal posicionado ou mapa errado')
+                self.state = 'RUN'
+            return self._out(0, 0, 0, info='settle')
+        # ---- degradacao: hover (so yaw) ate o EKF recuperar
+        fix_age = now - last_fix_t
+        if fix_age > PC_FIX_LAND_S:
+            return self._out(0, 0, 0, abort=f'sem correcao aceita do EKF por {fix_age:.1f} s')
+        if sigma > PC_SIG_HOVER or fix_age > PC_FIX_HOVER_S:
+            self.t_unsure = self.t_unsure or now
+            if now - self.t_unsure > PC_UNSURE_S:
+                return self._out(0, 0, 0, abort=f'EKF incerto por {PC_UNSURE_S:.0f} s (sigma={sigma:.2f} m, ultima correcao ha {fix_age:.1f} s)')
+            self.state = 'HOLD'
+            return self._out(0, 0, yaw, info='hold')
+        self.t_unsure = None
+        self.state = 'RUN'
+        # ---- referencia: avanca so se o drone esta perto dela e apontado para o centro
+        rx, ry = self.ref()
+        ex, ey = rx - x, ry - y
+        dist = math.hypot(ex, ey)
+        if dist > PC_E_ABORT:
+            return self._out(0, 0, 0, dist=dist, abort=f'erro de rastreamento {dist:.2f} m > {PC_E_ABORT:.2f}')
+        g = max(0.0, min(1.0, (CIRC_E_MAX - dist) / (CIRC_E_MAX - CIRC_E_MIN)))
+        g *= max(0.0, min(1.0, (CIRC_HEAD_HI_DEG - abs(head)) / (CIRC_HEAD_HI_DEG - CIRC_HEAD_LO_DEG)))
+        self.s += self.omega * g * dt
+        if self.s >= self.s_end:
+            self.s = self.s_end
+            self.state = 'DONE'
+            return self._out(0, 0, 0, dist=dist, done=True, info='volta completa')
+        rx, ry = self.ref()
+        ex, ey = rx - x, ry - y
+        dist = math.hypot(ex, ey)
+        # feedforward de yaw: horario (dir -1) => o nariz gira para a direita (rc yaw > 0)
+        yaw, head = self._yaw(x, y, th, ff=-self.dir * math.degrees(self.omega) * g * CIRC_YAW_FF_RC_PER_DPS)
+        # ---- controle P no referencial do drone (mesma convencao do _pl_fly_to: lr>0 direita, fb>0 frente)
+        e_fwd = math.cos(th) * ex + math.sin(th) * ey
+        e_left = -math.sin(th) * ex + math.cos(th) * ey
+        lr = fb = 0.0
+        if dist > CIRC_DB_M:
+            u = max(self.k['min_rc'], min(self.k['max_rc'], CIRC_KP_RC_PER_M * dist))
+            fb, lr = u * e_fwd / dist, -u * e_left / dist
+        if abs(head) > CIRC_TURN_FIRST:
+            lr = fb = 0.0
+        return self._out(round(lr), round(fb), yaw, dist=dist, info=f'g={g:.2f} head={head:+.0f}')
+
+
 # ----------------------------------------------------------------------------- GUI / supervision
 
 # ============================================================================= WEAVE = EKF-SLAM (NO map)
@@ -1109,18 +1286,11 @@ WS_LOOK_ID = {'purple': 5, 'blue': 6, 'green': 7, 'id13': 13}              # mar
 WS_LM_READY = 0.15         # m: sigma(pole - drone) below which a pole counts as known well enough to fly around it
 WS_SIDE = 0.40             # m: lateral distance when passing a pole
 WS_CLEAR = 0.30            # m: a waypoint is pushed out to at least this distance from every known pole
-WS_MIN_POLE_DIST = 0.11    # m: EKF says the drone is closer than this to a pole -> land (last resort, the guard acts first)
-WS_GUARD_R = 0.30          # m: POLE GUARD. Inside this radius the part of the velocity that points INTO the pole is removed
-WS_ESCAPE_R = 0.20         # m: inside this radius the drone is also pushed straight away from the pole
-WS_ESCAPE_RC = 14          # rc: size of that push
-#   guard (world frame, n = unit vector pole -> drone, d = distance):
-#       w = clip((WS_GUARD_R - d) / (WS_GUARD_R - WS_ESCAPE_R), 0, 1)
-#       v_n = v . n ;  if v_n < 0:  v = v - w * v_n * n        (sideways motion is kept -> the drone slides AROUND the pole)
-#       if d < WS_ESCAPE_R:  v = v + WS_ESCAPE_RC * n
+WS_MIN_POLE_DIST = 0.15    # m: EKF says the drone is closer than this to a pole -> land
+WS_REPEL_R, WS_REPEL_K = 0.30, 2.0   # m, gain: pole repulsion (shifts the target away from a close pole)
 WS_LOOK_S = 8.0            # s: max time hovering + turning to find / look at a pole that is not known yet -> land
 WS_SWEEP_DEG, WS_SWEEP_PERIOD = 30.0, 4.0  # deg, s: camera sweep around the course direction while a needed pole was never seen
 WS_VG_SCALE = 1.0          # x: Tello speed correction in the weave (the plant lap uses PLANT_VG_SCALE)
-WS_PLANT_EARLY = 0.15      # m: on the last waypoint, once the drone is this far past green (along the course) and sees ID13 -> plant approach
 MIN_AXIS_RC = 8            # rc: smallest command that moves the Tello on one axis
 WS_ROUTE = [               # (anchor, along the course, side +1 LEFT / -1 RIGHT, landmark to look at, poles that must be known)
     ('purple', -0.30, -1, 'purple', ('purple',)),            # before purple, RIGHT side
@@ -1248,12 +1418,6 @@ def ws_axis(ekf):
     return np.array([1.0, 0.0]), np.array([0.0, 1.0])
 
 
-def _ws_along(ekf, xy):
-    """Distance along the course direction (purple -> green) of a point (for 'already past green')."""
-    u, _ = ws_axis(ekf)
-    return float(np.dot(np.asarray(xy, float), u))
-
-
 def ws_waypoint(ekf, i):
     """Waypoint i from the CURRENT pole estimates:  wp = anchor + along*u + side*WS_SIDE*n, pushed out to WS_CLEAR from every pole."""
     anchor, along, side, look, _ = WS_ROUTE[i]
@@ -1269,59 +1433,26 @@ def ws_waypoint(ekf, i):
     return float(wp[0]), float(wp[1]), look
 
 
-def _cap_vec(a, b, lim):
-    """Speed cap on the VECTOR (keeps the direction):  if max(|a|,|b|) > lim:  (a, b) *= lim / max(|a|,|b|).
-    (Clamping each axis alone bends the path: (+30, -60) -> (+15, -15) = 45 deg instead of 63 deg -> that drove the drone into green.)"""
-    m = max(abs(a), abs(b))
-    return (a * lim / m, b * lim / m) if m > lim else (a, b)
-
-
-def ws_pole_guard(x, y, vx, vy, poles):
-    """POLE GUARD on the world velocity (vx, vy) [rc]. poles = [(px, py)]. Returns (vx, vy, closest distance)."""
-    dmin = 9.0
-    for px, py in poles:
-        dx, dy = x - px, y - py
-        d = math.hypot(dx, dy)
-        dmin = min(dmin, d)
-        if d >= WS_GUARD_R or d < 1e-6:
-            continue
-        nx, ny = dx / d, dy / d                       # unit vector pole -> drone
-        w = min(1.0, (WS_GUARD_R - d) / (WS_GUARD_R - WS_ESCAPE_R))
-        vn = vx * nx + vy * ny
-        if vn < 0:                                    # moving INTO the pole: remove (part of) that component
-            vx, vy = vx - w * vn * nx, vy - w * vn * ny
-        if d < WS_ESCAPE_R:                           # too close: push straight out
-            vx, vy = vx + WS_ESCAPE_RC * nx, vy + WS_ESCAPE_RC * ny
-    return vx, vy, dmin
-
-
-def ws_fly_to(pose, X, Y, look_xy, head=0.0, poles=()):
-    """P control to (X, Y) in the WORLD frame -> vector speed cap -> pole guard -> body frame (rotate by -theta)
-    -> per-axis minimum rc -> vector cap again.  Turn first above WV_TURN_FIRST (but never while escaping a pole).
-    look_xy None -> hold the heading `head` (rad).
-        v_world = K (X - x, Y - y) * 100
-        body:  fb = cos(th) vx + sin(th) vy ,   left = -sin(th) vx + cos(th) vy ,   lr = -left   (lr > 0 = right)"""
+def ws_fly_to(pose, X, Y, look_xy, head=0.0):
+    """P control to (X, Y): world error -> body error (rotate by -theta); per-axis minimum rc; turn first above WV_TURN_FIRST.
+    look_xy None -> hold the heading `head` (rad)."""
     x, y, th = (float(v) for v in pose)
     ex, ey = X - x, Y - y
-    vx, vy = WV_K_WP * ex * 100, WV_K_WP * ey * 100
-    speed = math.hypot(vx, vy)
-    if speed > 0 and math.hypot(ex, ey) > WV_WP_TOL / 2 and speed < WV_MIN_WP_RC:
-        vx, vy = vx * WV_MIN_WP_RC / speed, vy * WV_MIN_WP_RC / speed
-    vx, vy = _cap_vec(vx, vy, WV_WP_RC)
-    vx, vy, dmin = ws_pole_guard(x, y, vx, vy, poles)
-    fb = math.cos(th) * vx + math.sin(th) * vy
-    lr = -(-math.sin(th) * vx + math.cos(th) * vy)
     e_fwd = math.cos(th) * ex + math.sin(th) * ey
     e_left = -math.sin(th) * ex + math.cos(th) * ey
-    if abs(e_fwd) > WV_WP_TOL / 3 and 0.5 < abs(fb) < MIN_AXIS_RC:
+    fb, lr = WV_K_WP * e_fwd * 100, -WV_K_WP * e_left * 100
+    speed = math.hypot(fb, lr)
+    if speed > 0 and math.hypot(ex, ey) > WV_WP_TOL / 2 and speed < WV_MIN_WP_RC:
+        fb, lr = fb * WV_MIN_WP_RC / speed, lr * WV_MIN_WP_RC / speed
+    if abs(e_fwd) > WV_WP_TOL / 3 and 0 < abs(fb) < MIN_AXIS_RC:
         fb = math.copysign(MIN_AXIS_RC, fb)
-    if abs(e_left) > WV_WP_TOL / 3 and 0.5 < abs(lr) < MIN_AXIS_RC:
+    if abs(e_left) > WV_WP_TOL / 3 and 0 < abs(lr) < MIN_AXIS_RC:
         lr = math.copysign(MIN_AXIS_RC, lr)
-    fb, lr = _cap_vec(fb, lr, WV_WP_RC)
+    fb, lr = _clamp(fb, WV_WP_RC), _clamp(lr, WV_WP_RC)
     th_t = math.atan2(look_xy[1] - y, look_xy[0] - x) if look_xy is not None else head
     head_err = math.degrees(_wv_wrap(th - th_t))
     yaw = _clamp(WV_K_YAW * head_err, WV_YAW_RC)
-    if abs(head_err) > WV_TURN_FIRST and dmin >= WS_ESCAPE_R:
+    if abs(head_err) > WV_TURN_FIRST:
         lr = fb = 0
     return lr, fb, yaw, math.hypot(ex, ey)
 
@@ -1334,10 +1465,6 @@ class WeaveBrain:
         self.i, self.stable, self.t_look, self.t_unsure = 0, 0, None, None
         self.ready, self.hold = set(), None
         self.log, self.t0 = log, now
-
-    def _poles(self):
-        """Known poles for the pole guard (all known poles, not only the READY ones: better safe)."""
-        return [tuple(self.ekf.lm(n)) for n in WS_POLES if self.ekf.known(n)]
 
     def observe(self, obs):
         """obs: {id: (cam_x, cam_z)} -> one EKF update per marker; first sighting = new landmark."""
@@ -1373,19 +1500,25 @@ class WeaveBrain:
                 return 0, 0, 0, f'abort: {missing or unsure} not found / not known after {WS_LOOK_S:.0f} s'
             self.stable = 0
             if unsure:
-                lr, fb, yaw, _ = ws_fly_to(e.pose, self.hold[0], self.hold[1], e.lm(unsure[0]), poles=self._poles())
+                lr, fb, yaw, _ = ws_fly_to(e.pose, self.hold[0], self.hold[1], e.lm(unsure[0]))
                 return lr, fb, yaw, 'look'
             u, _ = ws_axis(e)
             k = (now - self.t_look) / WS_SWEEP_PERIOD
             head = math.atan2(u[1], u[0]) + math.radians(WS_SWEEP_DEG) * math.sin(2 * math.pi * k)
-            lr, fb, yaw, _ = ws_fly_to(e.pose, self.hold[0], self.hold[1], None, head, poles=self._poles())
+            lr, fb, yaw, _ = ws_fly_to(e.pose, self.hold[0], self.hold[1], None, head)
             return lr, fb, yaw, 'search'
         self.t_look = None
         X, Y, look = ws_waypoint(e, self.i)
         u, _ = ws_axis(e)
         look_xy = e.lm(look) if e.known(look) else None
+        rx = ry = 0.0                                    # REPULSION from close known poles
+        for pole in self.ready:
+            v = e.pose[:2] - np.array(e.lm(pole))
+            dp = float(np.linalg.norm(v))
+            if dp < WS_REPEL_R:
+                rx, ry = rx + WS_REPEL_K * (WS_REPEL_R - dp) * v[0] / dp, ry + WS_REPEL_K * (WS_REPEL_R - dp) * v[1] / dp
         dist = math.hypot(X - e.pose[0], Y - e.pose[1])
-        lr, fb, yaw, _ = ws_fly_to(e.pose, X, Y, look_xy, math.atan2(u[1], u[0]), poles=self._poles())
+        lr, fb, yaw, _ = ws_fly_to(e.pose, X + rx, Y + ry, look_xy, math.atan2(u[1], u[0]))
         if sig > WV_SIGMA_HOVER:
             self.t_unsure = self.t_unsure or now
             if now - self.t_unsure > WV_SIGMA_WAIT:
@@ -1418,13 +1551,11 @@ class WeaveBrain:
 # mu = [x, y, z, theta, alpha, (x, y, z) of every wall marker seen so far]. Frame = the drone pose when the tour starts.
 # alpha = the direction the wall faces (first guess "in front of the drone", sigma 15 deg; the marker-plane yaw corrects it).
 # No marker position is given (not even ID19). Every leg is the SAME code: target = estimated marker - WALL_DIST * wall normal.
-# A marker not seen yet is searched with ONE generic routine: back off, then SLIDE / CLIMB / DESCEND along the wall in the order of
-# WALL_SEARCH_ORDER (the marker's usual side first), stop as soon as the camera sees it, land if every step failed.
+# A marker not seen yet is searched with ONE generic routine: camera sweep -> back off + climb high -> descend -> land.
 #   New marker: m = [x + c f - s l, y + s f + c l, z + u],  S_mm = Gp S_pp Gp^T + Gz Q Gz^T,  S_m* = Gp S_p*
 #   Updates: marker (fwd, left, up) gate 11.34 | ToF gate 6.63 | marker yaw a = alpha - theta gate 6.63 ; Joseph-form correction
-WALL_IDS = (19, 23, 39, 18, 29, 27, 26)  # wall markers the EKF may use (IDs only, NO positions)
-WALL_TOUR = (23, 19, 39, 19, 26)          # the tour after the ID19 alignment: ... -> ID19 -> ID26 (near the floor) -> land
-WALL_LOW_IDS = (26,)       # markers close to the floor: the low ToF limit WALL_TOF_LOW is allowed on their leg / search
+WALL_IDS = (19, 23, 39, 18, 29, 27)  # wall markers the EKF may use (IDs only, NO positions)
+WALL_TOUR = (23, 19, 39, 19)          # the tour after the ID19 alignment
 WALL_ALPHA_SIG0_DEG = 15.0
 WALL_LM_KNOWN = 0.10       # m: a marker counts as known when sigma(marker - drone) is below this
 WALL_DIST = 0.60           # m: stand-off in front of each marker (= PLANT_ID19_DIST)
@@ -1434,25 +1565,14 @@ WALL_K_YAW, WALL_YAW_RC = 1.0, 15
 WALL_SIG_HOVER, WALL_SIG_LAND, WALL_SIG_WAIT = 0.25, 0.45, 4.0
 WALL_LEG_S = 15.0          # s: cap per leg (after the marker is known) -> land
 WALL_UNKNOWN_S = 3.0       # s: at the EKF target but the marker still unknown -> land
-WALL_TOF_MAX, WALL_TOF_MIN = 205, 98    # cm: hard ToF limits (normal legs)
-WALL_TOF_LOW = 30          # cm: lowest ToF on a WALL_LOW_IDS leg (ID26).  The stop height is  z = max(marker z, WALL_TOF_LOW/100 - WALL_TOF_OFF)
+WALL_TOF_MAX, WALL_TOF_MIN = 205, 98    # cm: hard ToF limits
 WALL_TOF_OFF = 0.065       # m: the ToF reads ~6.5 cm above the camera
 WALL_VG_SCALE = PLANT_VG_SCALE    # x: same Tello speed correction as the plant lap
 WALL_Q_XY, WALL_Q_Z, WALL_Q_TH = 0.08, 0.10, math.radians(1.5)
-# SEARCH (replaces the yaw sweep: in the 01:47 flight it only turned 9 deg LEFT and never right, the drone lagged the sweep).
-# All search points are in the wall frame, from the hold point h (where the search started), facing the wall (theta = alpha):
-#   n = (cos a, sin a) = into the wall,  t = (-sin a, cos a) = LEFT along the wall,  B = h - WALL_SEARCH_BACK * n
-#   left  = B + WALL_SEARCH_SIDE * t     right = B - WALL_SEARCH_SIDE * t     (same height)
-#   up    = B, z = WALL_SEARCH_TOP_CM    down  = B, z = WALL_TOF_LOW            (ToF cm -> z = cm/100 - WALL_TOF_OFF)
-# Seen from 0.60 + 0.30 = 0.90 m the camera covers about +-0.45 m of wall, so a 0.70 m slide shows markers up to ~1.1 m to the side.
-WALL_SEARCH_BACK = 0.30    # m: back off this far from the wall while searching (wider view)
-WALL_SEARCH_SIDE = 0.70    # m: slide this far left / right
-WALL_SEARCH_TOP_CM = 195   # cm: 'up' climbs to this ToF height
-WALL_SEARCH_STEP_S = 10.0  # s: max per search step
-WALL_SEARCH_DWELL = 1.0    # s: hover at each search point (the detector needs a few sharp frames)
-WALL_SEARCH_ORDER = {23: ('left', 'right', 'up'), 18: ('right', 'left', 'up'), 39: ('up', 'left', 'right'),
-                     27: ('up', 'right', 'left'), 29: ('up', 'left', 'right'), 26: ('down', 'left', 'right')}
-WALL_SEARCH_DEFAULT = ('left', 'right', 'up', 'down')
+WALL_SWEEP_DEG, WALL_SWEEP_S = 45.0, 6.0          # search 1: camera sweep +-45 deg, one period
+WALL_SEARCH_UD, WALL_SEARCH_VERT_S = 25, 12.0     # search 2/3: climb, then descend, rc 25, at most 12 s each
+WALL_SEARCH_TOP_CM = 195   # cm: the climb goes up to this ToF height unless the marker is found first
+WALL_SEARCH_BACK = 0.30    # m: back off this far from the wall while climbing / descending (wider view)
 WALL_START_FIND_S = 8.0    # --start-at wall: ID19 must be seen within this after the take-off
 WALL_START_FRAMES = 3
 WALL_START_TOF_CM = 116    # cm: ToF height held while looking for ID19 (ID19 ~1.10 m + the ToF offset)
@@ -1575,16 +1695,16 @@ class WallEKF:
         return self._correct(nu, H, np.array([[math.radians(3) ** 2]]), GATE_1, 'myaw')
 
 
-def wall_tof_limit(ud, tof, lo=WALL_TOF_MIN):
+def wall_tof_limit(ud, tof):
     if tof is not None:
         if tof >= WALL_TOF_MAX:
             ud = min(ud, 0)
-        if tof <= lo:
+        if tof <= WALL_TOF_MIN:
             ud = max(ud, 0)
     return ud
 
 
-def wall_cmd(pose, target, alpha, tof, lo=WALL_TOF_MIN):
+def wall_cmd(pose, target, alpha, tof):
     """Fly to target (x, y, z) facing the wall (theta = alpha): body-frame P control + z loop + per-axis minimum rc."""
     x, y, z, th = (float(v) for v in pose)
     ex, ey, ez = target[0] - x, target[1] - y, target[2] - z
@@ -1601,10 +1721,9 @@ def wall_cmd(pose, target, alpha, tof, lo=WALL_TOF_MIN):
     ud = WALL_KZ * ez * 100
     if abs(ez) > WALL_TOL_Z / 2 and 0 < abs(ud) < WALL_MIN_UD:
         ud = math.copysign(WALL_MIN_UD, ud)
-    ud = wall_tof_limit(_clamp(ud, WALL_UD_RC), tof, lo)
+    ud = wall_tof_limit(_clamp(ud, WALL_UD_RC), tof)
     yaw = _clamp(WALL_K_YAW * math.degrees(_wv_wrap(th - alpha)), WALL_YAW_RC)
-    lr, fb = _cap_vec(lr, fb, WALL_RC)             # vector cap: keeps the direction
-    return lr, fb, ud, yaw, math.hypot(ex, ey), abs(ez)
+    return _clamp(lr, WALL_RC), _clamp(fb, WALL_RC), ud, yaw, math.hypot(ex, ey), abs(ez)
 
 
 class WallBrain:
@@ -1615,20 +1734,15 @@ class WallBrain:
         self.ekf.add_marker(mid_first, lvl_first)
         self.tour, self.k = list(tour), 0
         self.stable, self.t_leg, self.t_arrived, self.t_unsure = 0, now, None, None
-        self.search_t = self.hold = self.sub = self.sub_t = self.sub_arr = None
-        self.steps = []
+        self.search_t = self.hold = self.sub = self.sub_t = self.tof0 = None
         self.log, self.t0 = log, now
-
-    def _lo(self, mid):
-        return WALL_TOF_LOW if mid in WALL_LOW_IDS else WALL_TOF_MIN
 
     def target(self):
         if not self.ekf.known(self.tour[self.k]):
             return None
         m = self.ekf.marker(self.tour[self.k])
         a = self.ekf.alpha
-        z = max(float(m[2]), self._lo(self.tour[self.k]) / 100.0 - WALL_TOF_OFF)   # never below the ToF limit (ID26 is near the floor)
-        return np.array([m[0] - WALL_DIST * math.cos(a), m[1] - WALL_DIST * math.sin(a), z])
+        return np.array([m[0] - WALL_DIST * math.cos(a), m[1] - WALL_DIST * math.sin(a), m[2]])
 
     def observe(self, lvl, tof, myaw=None):
         for mid, o in lvl.items():
@@ -1641,40 +1755,32 @@ class WallBrain:
             self.ekf.update_yaw(myaw)
 
     def _search(self, now, tof):
-        """Same for every marker: back off, then visit the search points of WALL_SEARCH_ORDER[mid] (left / right / up / down along the wall,
-        always facing the wall). command() leaves the search as soon as the marker is in the EKF. Every step failed -> land."""
-        e, mid = self.ekf, self.tour[self.k]
+        """Same for every marker: 1) camera sweep, 2) back off + climb to WALL_SEARCH_TOP_CM, 3) descend to the start height, 4) land."""
+        e = self.ekf
         if self.search_t is None:
-            self.search_t, self.hold = now, e.pose[:3].copy()
-            self.steps = list(WALL_SEARCH_ORDER.get(mid, WALL_SEARCH_DEFAULT))
-            self.sub, self.sub_t, self.sub_arr = self.steps.pop(0), now, None
-            self.log(f'WALL-EKF searching ID{mid} (not in the EKF yet): back off {WALL_SEARCH_BACK:.2f} m, then {[self.sub] + self.steps}')
-        a = e.alpha
-        n, tl = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
-        B = self.hold[:2] - WALL_SEARCH_BACK * n
-        z, lo = float(self.hold[2]), self._lo(mid)
-        if self.sub == 'left':
-            xy = B + WALL_SEARCH_SIDE * tl
-        elif self.sub == 'right':
-            xy = B - WALL_SEARCH_SIDE * tl
-        else:
-            xy = B
+            self.search_t, self.hold, self.sub, self.sub_t, self.tof0 = now, e.pose[:3].copy(), 'sweep', now, tof
+            self.log(f'WALL-EKF searching ID{self.tour[self.k]} (not in the EKF yet)')
+        t, a = now - self.sub_t, e.alpha
+        if self.sub == 'sweep':
+            if t >= WALL_SWEEP_S:
+                self.sub, self.sub_t = 'up', now
+                self.log(f'WALL-EKF ID{self.tour[self.k]} not found by the sweep -> back off {WALL_SEARCH_BACK:.2f} m, climb to ToF {WALL_SEARCH_TOP_CM} cm')
+            else:
+                head = a + math.radians(WALL_SWEEP_DEG) * math.sin(2 * math.pi * t / WALL_SWEEP_S)
+                lr, fb, _, _, _, _ = wall_cmd(e.pose, np.array([self.hold[0], self.hold[1], e.pose[2]]), a, tof)
+                return lr, fb, 0, _clamp(WALL_K_YAW * math.degrees(_wv_wrap(e.pose[3] - head)), WALL_YAW_RC), 'search-sweep'
+        back = np.array([self.hold[0] - WALL_SEARCH_BACK * math.cos(a), self.hold[1] - WALL_SEARCH_BACK * math.sin(a), e.pose[2]])
+        lr, fb, _, yaw, _, _ = wall_cmd(e.pose, back, a, tof)
         if self.sub == 'up':
-            z = WALL_SEARCH_TOP_CM / 100.0 - WALL_TOF_OFF
-        elif self.sub == 'down':
-            lo = WALL_TOF_LOW
-            z = WALL_TOF_LOW / 100.0 - WALL_TOF_OFF
-        lr, fb, ud, yaw, exy, ez = wall_cmd(e.pose, np.array([xy[0], xy[1], z]), a, tof, lo)
-        at_z = ez < 0.08 or (tof is not None and ((self.sub == 'up' and tof >= WALL_SEARCH_TOP_CM - 3) or
-                                                  (self.sub == 'down' and tof <= lo + 3)))
-        if exy < 0.10 and at_z:
-            self.sub_arr = self.sub_arr or now
-        if (self.sub_arr is not None and now - self.sub_arr > WALL_SEARCH_DWELL) or now - self.sub_t > WALL_SEARCH_STEP_S:
-            if not self.steps:
-                return 0, 0, 0, 0, f'abort: ID{mid} not found (search {WALL_SEARCH_ORDER.get(mid, WALL_SEARCH_DEFAULT)})'
-            old, self.sub, self.sub_t, self.sub_arr = self.sub, self.steps.pop(0), now, None
-            self.log(f'WALL-EKF ID{mid} not seen at the {old} search point (ToF {tof}) -> {self.sub}')
-        return lr, fb, ud, yaw, f'search-{self.sub}'
+            if (tof is not None and tof >= WALL_SEARCH_TOP_CM) or t >= WALL_SEARCH_VERT_S:
+                self.sub, self.sub_t = 'down', now
+                self.log(f'WALL-EKF top of the search reached (ToF {tof} cm) -> descending back')
+            else:
+                return lr, fb, wall_tof_limit(WALL_SEARCH_UD, tof), yaw, 'search-up'
+        low = max(WALL_TOF_MIN, (self.tof0 or WALL_TOF_MIN) - 5)
+        if (tof is not None and tof <= low) or now - self.sub_t >= WALL_SEARCH_VERT_S:
+            return 0, 0, 0, 0, f'abort: ID{self.tour[self.k]} not found (sweep + climb to {WALL_SEARCH_TOP_CM} cm + descent)'
+        return lr, fb, wall_tof_limit(-WALL_SEARCH_UD, tof), yaw, 'search-down'
 
     def command(self, now, tof):
         """-> (lr, fb, ud, yaw, status)   status: fly / hover / search-... / wait-known / next / done / abort: ..."""
@@ -1691,7 +1797,7 @@ class WallBrain:
             self.search_t, self.t_leg = None, now
         if now - self.t_leg > WALL_LEG_S:
             return 0, 0, 0, 0, f'abort: leg to ID{mid} timeout'
-        lr, fb, ud, yaw, exy, ez = wall_cmd(e.pose, self.target(), e.alpha, tof, self._lo(mid))
+        lr, fb, ud, yaw, exy, ez = wall_cmd(e.pose, self.target(), e.alpha, tof)
         if sig > WALL_SIG_HOVER:
             self.t_unsure = self.t_unsure or now
             if now - self.t_unsure > WALL_SIG_WAIT:
@@ -2762,6 +2868,14 @@ class App:
         self._wv_i, self._wv_stable, self._wv_last_seen, self._wv_t0 = 0, 0, now, now
         self._wv_seen_once, self._wv_low, self._wv_unsure = False, None, None
         self._yb, self._ye, self._ye_id, self._yrc, self._yc = {}, None, None, 0, None
+        if not getattr(cfg, 'weave_slam', False):
+            self._ws = None                                  # classic weave: WvEKF with the fixed map, fixed waypoints
+            self._wv_ids, self._wv_map = set(WV_IDS), dict(WV_MAP_CLASSIC)
+            self._wv = WvEKF([x0, y0, 0.0], np.diag([0.05 ** 2, 0.05 ** 2, np.radians(5) ** 2]))
+            self.ev(f'WEAVE start ({"chained after the slalom" if chained else "standalone"}): CLASSIC (fixed map + {len(WV_WAYPOINTS)} fixed waypoints, WvEKF): '
+                    f'local x={x0:+.2f} y={y0:+.2f} (world {x0 + WV_ORIGIN[0]:+.2f}, {y0 + WV_ORIGIN[1]:+.2f}) then the plant ID{WV_ID_PLANT}')
+            self._set_phase('W_CLIMB' if chained else 'W_APPROACH', now)
+            return
         self._ws = WeaveBrain([x0, y0, 0.0], now, log=self.ev)
         self._ws_tp = (None, None)
         self._ws_f, self._ws_w = self._ekf_csv('_weave_slam.csv', self._ws.csv_head())
@@ -2868,6 +2982,27 @@ class App:
         self._wv_stable, self._wv_last_seen = 0, now
         self._set_phase(name, now)
 
+    def _wv_fly_to(self, X_w, Y_w, look_id=None):
+        """Classic weave: P control towards a fixed waypoint with the WvEKF pose (ALL 4)."""
+        x, y, th = self._wv.mu
+        ex, ey = X_w - x, Y_w - y
+        e_fwd = np.cos(th) * ex + np.sin(th) * ey
+        e_left = -np.sin(th) * ex + np.cos(th) * ey
+        fb, lr = WV_K_WP * e_fwd * 100, -WV_K_WP * e_left * 100
+        speed = float(np.hypot(fb, lr))
+        if speed > 0 and np.hypot(ex, ey) > WV_WP_TOL / 2 and speed < WV_MIN_WP_RC:
+            fb, lr = fb * WV_MIN_WP_RC / speed, lr * WV_MIN_WP_RC / speed
+        fb, lr = _wv_clamp(fb, WV_WP_RC), _wv_clamp(lr, WV_WP_RC)
+        th_target = 0.0
+        if look_id is not None:
+            mx, my = WV_MAP_CLASSIC[look_id]
+            th_target = float(np.arctan2(my - y, mx - x))
+        head_err = np.degrees(_wv_wrap(th - th_target))
+        yaw_rc = _wv_clamp(WV_K_YAW * head_err, WV_YAW_RC)
+        if abs(head_err) > WV_TURN_FIRST:
+            lr = fb = 0
+        return lr, fb, yaw_rc, float(np.hypot(ex, ey))
+
     def _wv_check_lost(self, now, mid):
         if now - self._wv_last_seen > WV_LOST_LAND:
             return self._abort(f'weave: ID{mid} lost in {self.phase}')
@@ -2935,6 +3070,35 @@ class App:
                     lr, fb, _, _ = _wv_center_on(poses[WV_ID_LOW])
                 if isinstance(h, (int, float)) and h > WV_MAX_CLIMB_CM:
                     return self._abort(f'weave: h={h} and no ID{WV_ID_MID}')
+        elif ph == 'W_WP' and self._ws is None:              # CLASSIC weave (ALL 4): fixed waypoints with the WvEKF + the fixed map
+            X_w, Y_w, h_cm, look_id = WV_WAYPOINTS[self._wv_i]
+            lr, fb, yaw_rc, dist = self._wv_fly_to(X_w, Y_w, look_id)
+            if h_cm is not None and tof is not None and 20 < tof < 300:
+                ud = _wv_clamp(0.5 * (h_cm - tof))
+            elif h_cm is None and look_id in poses:
+                ud = _wv_pcmd(-poses[look_id][1], min_rc=WV_MIN_UD_RC)
+            sig = self._wv.sigma_xy()
+            if sig > WV_SIGMA_LAND:
+                return self._abort(f'weave: EKF lost (sigma={sig:.2f} m)')
+            elif sig > WV_SIGMA_HOVER:
+                lr = fb = 0
+                self._wv_unsure = self._wv_unsure or now
+                if now - self._wv_unsure > WV_SIGMA_WAIT:
+                    return self._abort(f'weave: EKF unsure {WV_SIGMA_WAIT:.0f} s (sigma={sig:.2f} m)')
+            else:
+                self._wv_unsure = None
+            if self._wv_debounce(dist < WV_WP_TOL, WV_WP_STABLE):
+                x, y, _ = self._wv.mu
+                self.ev(f'WEAVE WP {self._wv_i + 1}/{len(WV_WAYPOINTS)} reached: EKF local=({x:+.2f}, {y:+.2f}) sigma={sig:.2f}')
+                if self._wv_i + 1 < len(WV_WAYPOINTS):
+                    self._wv_i += 1
+                    self._wv_goto('W_WP', now)
+                elif self.cfg.plant_chain:
+                    self._wv_goto('W_PLANT', now)
+                    return ZERO
+                else:
+                    self.cmd.request_land('weave done (classic)')
+                    return ZERO
         elif ph == 'W_WP':                                   # EKF-SLAM: waypoints relative to the ESTIMATED poles
             ws = self._ws
             lr, fb, yaw_rc, status = ws.command(now)
@@ -2944,13 +3108,6 @@ class App:
                     ud = _wv_pcmd(-poses[lid][1], min_rc=WV_MIN_UD_RC)
             if status.startswith('abort'):
                 return self._abort('weave-slam: ' + status[7:])
-            e = ws.ekf
-            if (status == 'fly' and self.cfg.plant_chain and ws.i == len(WS_ROUTE) - 1 and WV_ID_PLANT in poses
-                    and e.known('green') and _ws_along(e, e.pose[:2]) > _ws_along(e, e.lm('green')) + WS_PLANT_EARLY):
-                # last waypoint, already past green and ID13 in view: do not wait to settle on the waypoint, go to the plant now
-                self.ev(f'WEAVE-SLAM: past green ({_ws_along(e, e.pose[:2]) - _ws_along(e, e.lm("green")):+.2f} m) and ID13 in view '
-                        f'-> approach the plant')
-                status = 'done'
             if status == 'done':
                 e = ws.ekf
                 self.ev(f'WEAVE-SLAM DONE: pose=({e.pose[0]:+.2f},{e.pose[1]:+.2f}) sigma={e.sigma_xy():.2f} | '
@@ -2976,12 +3133,17 @@ class App:
                     self._wv_goto('W_HOLD', now)
             else:
                 self._wv_stable = max(0, self._wv_stable - 2)
+                if self._ws is None:                         # classic: fly to the fixed ID13 of the map
+                    mx, my = WV_MAP_CLASSIC[WV_ID_PLANT]
+                    lr, fb, yaw_rc, _ = self._wv_fly_to(mx - WV_PLANT_DIST, my, WV_ID_PLANT)
+                    if now - self._wv_last_seen > WV_LOST_LAND:
+                        return self._abort(f'weave: ID{WV_ID_PLANT} lost in PLANT')
+                    return self._slew((lr, fb, ud, yaw_rc))
                 e = self._ws.ekf                             # ID13 not in view: fly to the ESTIMATED ID13 (if the EKF has it), else hover
                 if e.known('id13'):
                     mx, my = e.lm('id13')
-                    lr, fb, yaw_rc, _ = ws_fly_to(e.pose, mx - WV_PLANT_DIST, my, (mx, my), poles=self._ws._poles())
-                lost_lim = WV_LOST_LAND * 3 if e.known('id13') else WV_LOST_LAND   # flying to the EKF estimate: allow longer
-                if now - self._wv_last_seen > lost_lim:
+                    lr, fb, yaw_rc, _ = ws_fly_to(e.pose, mx - WV_PLANT_DIST, my, (mx, my))
+                if now - self._wv_last_seen > WV_LOST_LAND:
                     return self._abort(f'weave: ID{WV_ID_PLANT} lost in PLANT')
         elif ph == 'W_HOLD':
             if WV_ID_PLANT in poses:
@@ -2991,7 +3153,7 @@ class App:
                 if self.cfg.plant_chain:
                     # hand-off to the (unchanged) plant code: the drone is centred WV_PLANT_DIST in front of ID13 (visual), which is
                     # exactly the pose the plant code expects relative to its WV_MAP[13] convention
-                    th = float(self._ws.ekf.pose[2]) if self._ws is not None else 0.0
+                    th = float(self._ws.ekf.pose[2]) if self._ws is not None else float(self._wv.mu[2])
                     mx, my = WV_MAP[WV_ID_PLANT]
                     self._wv.mu = np.array([mx - WV_PLANT_DIST, my, th])
                     self._close_csv('_ws_f')
@@ -3065,7 +3227,82 @@ class App:
             self._pl_18_stage, self._pl_18_off = 0, 0.0
             self._wv_stable = 0
             self.ev('PLANT start at the ID18 leg (no lap): visual servo on ID18')
+        if getattr(cfg, 'pcirc', False) and not getattr(cfg, 'start_id18', False):
+            self._circle_begin(now, sx, sy, th0)
+            return
         self._set_phase('P_STOP', now)
+
+    # ------------------------------------------------------------------ plant lap as an EKF-only circle (see PlantCircleController)
+    def _circle_begin(self, now, sx, sy, th0):
+        cfg = self.cfg
+        cx, cy = PLANT_C
+        o = cfg.pc_opts
+        r0 = math.hypot(sx - cx, sy - cy)
+        self._wv_ids = set(PC_IDS)                                                 # only these four are EKF measurements during the circle
+        self._wv_map = {k: v for k, v in plant_marker_map().items() if k in self._wv_ids}
+        self._pc = PlantCircleController((cx, cy), o['radius'], r0, o['speed'], direction=-1, min_rc=o['min_rc'], max_rc=o['max_rc'])
+        self._pc.x0, self._pc.y0, self._pc.th0 = sx, sy, th0
+        self._pc.s_end = math.radians(PC_HANDOFF_DEG) if cfg.plant_stop_after == '18' else 2 * math.pi
+        self._pc_seen_t = self._pc_tof_t = now
+        self._pc_log_t = 0.0
+        cfg.phase_timeout['P_CIRC'] = self._pc.nominal_s * PC_LAP_TIMEOUT_FACTOR + PC_START_WAIT_S
+        self.ev(f'CIRCLE start: EKF at ({sx - cx:+.2f},{sy - cy:+.2f}) th={math.degrees(th0):+.0f}deg, r0={r0:.2f} m; R={o["radius"]:.2f} m v={o["speed"]:.2f} m/s CW '
+                f'ids={sorted(self._wv_ids)} arc to {math.degrees(self._pc.s_end):.0f} deg then '
+                f'{"P_CORNER C16_13 -> ID18 leg" if cfg.plant_stop_after == "18" else "land"}; timeout {cfg.phase_timeout["P_CIRC"]:.0f} s')
+        self._set_phase('P_CIRC', now)
+
+    def _pc_ud(self, tof):
+        """Height from the ToF with a stronger descent than _pl_ud (on 01/12 the drone climbed from 93 to 119 cm while translating)."""
+        if tof is None or not 20 < tof < 280:
+            return 0
+        err = PLANT_TAKEOFF_CM - tof
+        if abs(err) <= 4:
+            return 0
+        u = max(-25, min(25, round(1.2 * err)))
+        return int(u if abs(u) >= 10 else (10 if u > 0 else -10))
+
+    def _circle_mission(self, now, obs):
+        cfg = self.cfg
+        cx, cy = PLANT_C
+        lvl = self._pl_level(obs)
+        self._pl_obs = obs
+        if any(i in self._wv_ids for i in lvl):
+            self._pc_seen_t = now
+        tof = valid_alt(self.tele.snapshot()[0].get('tof')) if self.tele else None
+        if tof is None:
+            if now - self._pc_tof_t > PC_TOF_BLIND_S:
+                return self._abort(f'circle: no ToF reading for {PC_TOF_BLIND_S:.1f} s')
+        else:
+            self._pc_tof_t = now
+            if tof < PC_TOF_MIN_CM:
+                return self._abort(f'circle: tof {tof} cm < {PC_TOF_MIN_CM}')
+            if tof > PLANT_TAKEOFF_CM + PC_TOF_OVER_CM:
+                return self._abort(f'circle: tof {tof} cm above the target height + {PC_TOF_OVER_CM}')
+        x, y, th = (float(v) for v in self._wv.mu)
+        fixes = self._pl_fix_times
+        last_fix = max(fixes.values()) if fixes else self._wv_t0
+        n_fix = sum(v[0] for v in self._pl_update_counts.values())
+        o = self._pc.step(now, x, y, th, self._wv.sigma_xy(), last_fix, n_fix, self._pc_seen_t)
+        if now - self._pc_log_t > 0.5:
+            self._pc_log_t = now
+            self.ev(f'CIRCLE {o.state} s={math.degrees(o.s):5.1f}deg ekf=({x - cx:+.2f},{y - cy:+.2f}) th={math.degrees(th):+.0f} '
+                    f'sig={self._wv.sigma_xy():.2f} err={o.dist:.2f} fixes={n_fix} rc=({o.lr},{o.fb},-,{o.yaw}) tof={tof} {o.info}')
+        if o.abort:
+            return self._abort('circle: ' + o.abort)
+        if o.done:
+            if cfg.plant_stop_after == '18':
+                # hand over to the ORIGINAL code: P_CORNER C16_13 (EKF waypoint + 1 fresh fix) -> ID18 leg by camera -> ID19 -> tour
+                self._wv_ids, self._wv_map = set(PLANT_IDS), plant_marker_map()
+                self._pl_i = 10
+                self._pl_cur = self._pl_pts[10]
+                self._pl_hold_t, self._pl_stop_seen, self._pl_cap = None, False, 0
+                self._pl_corner_t, self._pl_corner_bad = None, 0
+                self._pl_seen_t = now
+                self.ev(f'CIRCLE done at {math.degrees(o.s):.0f} deg: EKF=({x - cx:+.2f},{y - cy:+.2f}); markers 18/19 enabled again -> P_CORNER C16_13 -> ID18 leg')
+                self._wv_goto('P_CORNER', now)
+                return ZERO
+            return self._pl_finish(now, 'full lap done (EKF only)')
+        return self._slew((o.lr, o.fb, self._pc_ud(tof), o.yaw))
 
     def _pl_view_ok(self, o, mid=None, align=False):
         """Plant mode only: False when the marker is seen more edge-on than PLANT_MAX_VIEW_DEG (angle between its normal and the camera axis)."""
@@ -3330,6 +3567,8 @@ class App:
             return self._wall_mission(now, obs)
         if self._wv is None:
             return self._abort('plant phase without plant state')
+        if self.phase == 'P_CIRC':                          # EKF-only circle: its own guards (PlantCircleController), none of the route guards below
+            return self._circle_mission(now, obs)
         lvl = self._pl_level(obs)
         self._pl_obs = obs
         # Cache the actual target bearing; do not substitute a nominal EKF yaw
@@ -3545,12 +3784,21 @@ class App:
                 myaw_ok = my18 is None or abs(my18) <= PLANT_MYAW_TOL18
                 geometry_ok = (pos_ok and yaw_ok and view_ok and fix_ok and
                                sig <= PLANT_STOP_MAX_SIGMA_M)
+                # if self._pl_hold_t is None:
+                #     if (tag not in ('align', 'lap', '18') and mid != 9 and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL
+                #             and math.hypot(X-x, Y-y) > PLANT_RANGE_MAP_CONFLICT_M):
+                #         return self._abort(
+                #             f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
+                #             f'EKF_waypoint_dist={math.hypot(X-x, Y-y):.2f}m')
                 if self._pl_hold_t is None:
-                    if (tag not in ('align', 'lap', '18') and mid != 9 and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL
-                            and math.hypot(X-x, Y-y) > PLANT_RANGE_MAP_CONFLICT_M):
-                        return self._abort(
-                            f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
-                            f'EKF_waypoint_dist={math.hypot(X-x, Y-y):.2f}m')
+                    mx, my = m_map[mid] if (m_map := plant_marker_map()) and mid in m_map else (None, None)
+                    if (tag not in ('align', 'lap', '18') and mid != 9 and mx is not None
+                            and z <= PLANT_VISUAL_STOP_M + PLANT_VISUAL_DIST_TOL):
+                        z_ekf = math.hypot(mx - x, my - y)            # distância ao marcador segundo o EKF
+                        if abs(z_ekf - z) > PLANT_RANGE_MAP_CONFLICT_M:   # com a constante em 0.30
+                            return self._abort(
+                                f'plant: STOP MAP/RANGE CONFLICT ID{mid}: camera_z={z:.2f}m, '
+                                f'EKF_range_to_marker={z_ekf:.2f}m')
                     if tag not in ('align', 'lap', '18') and math.hypot(X-x, Y-y) > PLANT_STOP_WP_TOL_M:  # V30: lap = visual-only like align
                         # Recover waypoint using EKF; do not require geometry_ok to move.
                         # If marker is already closer than the stand-off lower bound,
@@ -4657,6 +4905,7 @@ _apply_slalom_v8()
 
 
 def main():
+    global PLANT_START_DIST
     import os
     os.chdir(Path(__file__).resolve().parent)   # always run from this folder (calibration, YAML, logs), also from the VS Code Run button
     ap = argparse.ArgumentParser()
@@ -4725,10 +4974,21 @@ def main():
     ap.add_argument('--plant-stop-after', choices=('align', '09', '11', '16', 'lap', '18'), default='18',
                     help='--start-at plant: land once this stage is done. align = lined up on ID13 at the start; 13/09/11/16 = that marker stop; '
                          'lap = back at ID13 after the full lap (default); 18, 19 = the final leg (19 = land aligned with ID19)')
+    ap.add_argument('--weave-slam', action='store_true', help='weave = the EKF-SLAM version (no map, waypoints relative to the estimated poles). Default: the CLASSIC weave (fixed map + fixed waypoints, as in mission ALL 4)')
+    ap.add_argument('--plant-classic', action='store_true', help='plant lap = the OLD route (stops with visual servo + corners) instead of the EKF-only circle')
+    ap.add_argument('--plant-radius', type=float, default=CIRC_RADIUS, help='EKF circle: radius around the plant centre (m)')
+    ap.add_argument('--plant-speed', type=float, default=CIRC_SPEED, help='EKF circle: reference speed along the circle (m/s)')
+    ap.add_argument('--plant-min-rc', type=int, default=CIRC_MIN_RC)
+    ap.add_argument('--plant-max-rc', type=int, default=CIRC_MAX_RC)
+    ap.add_argument('--plant-start-dist', type=float, default=None, help='--start-at plant: metres from the plant centre where the drone is placed (default PLANT_START_DIST = 1.10; 0.95 was used in the circle tests)')
     ap.add_argument('--stop-after', choices=('hoop', 'slalom'), default=None, help='hoop = land after the ID3 approach (old t20); slalom = land after the vertical slalom (no weave)')
     ap.add_argument('--ekf-x-stop', type=float, default=0.55, help='hoop APPROACH ends when EKF x >= this (m)')
     ap.add_argument('--ekf-vg-gain', type=float, default=1.2)
     args = ap.parse_args()
+    if args.plant_start_dist is not None:
+        if not 0.60 <= args.plant_start_dist <= 1.60:
+            ap.error('--plant-start-dist must be 0.60..1.60 m')
+        PLANT_START_DIST = args.plant_start_dist
     if args.max_seconds is None and args.start_at == 'wall':
         args.max_seconds = 180.0                 # wall tour only: ID19 + 4 legs + searches
     if args.max_seconds is None:
@@ -4779,6 +5039,17 @@ def main():
     cfg.marker_yaw = not args.no_marker_yaw
     cfg.id19_height = not args.no_id19_height
     cfg.plant_stop_after = args.plant_stop_after
+    cfg.weave_slam = args.weave_slam
+    cfg.pcirc = (not args.plant_classic) and args.plant_stop_after in ('lap', '18')
+    cfg.pc_opts = dict(radius=args.plant_radius, speed=args.plant_speed, min_rc=args.plant_min_rc, max_rc=args.plant_max_rc)
+    if not CIRC_RADIUS_MIN <= args.plant_radius <= CIRC_RADIUS_MAX:
+        ap.error(f'--plant-radius must be {CIRC_RADIUS_MIN}..{CIRC_RADIUS_MAX} m')
+    if not 0 < args.plant_speed <= CIRC_SPEED_MAX:
+        ap.error(f'--plant-speed must be 0..{CIRC_SPEED_MAX} m/s')
+    if not 8 <= args.plant_min_rc <= args.plant_max_rc <= 25:
+        ap.error('--plant-min-rc / --plant-max-rc: 8 <= min <= max <= 25')
+    if cfg.pcirc and args.start_at == 'plant' and abs(PLANT_START_DIST - args.plant_radius) > 0.40:
+        ap.error(f'start distance {PLANT_START_DIST:.2f} m and --plant-radius {args.plant_radius:.2f} m differ by more than 0.40 m: use --plant-start-dist')
     cfg.record = args.record
     if cfg.start_plant:
         cfg.slalom_ids = tuple(PLANT_IDS) + tuple(PLANT_VIS_IDS)          # detect only the plant markers (the floor mat uses the same dictionary)
